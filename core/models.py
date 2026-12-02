@@ -204,3 +204,72 @@ class BioLink(models.Model):
 
     def __str__(self):
         return f"BioLink({self.label} -> {self.page.slug})"
+
+
+class CustomDomain(models.Model):
+    """Customer-owned branded domain with TXT verification state."""
+
+    owner = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name='custom_domains',
+    )
+    domain = models.CharField(max_length=255, unique=True)
+    is_verified = models.BooleanField(default=False)
+    verification_token = models.CharField(max_length=64, default='')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at']
+
+    def save(self, *args, **kwargs):
+        self.domain = (self.domain or '').strip().lower()
+        if not self.verification_token:
+            self.verification_token = secrets.token_hex(16)
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        return f"CustomDomain({self.domain}, verified={self.is_verified})"
+
+
+class Workspace(models.Model):
+    """Team workspace for collaborative link and campaign management."""
+
+    name = models.CharField(max_length=120)
+    slug = models.SlugField(max_length=80, unique=True)
+    owner = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name='owned_workspaces',
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"Workspace({self.slug})"
+
+
+class WorkspaceMembership(models.Model):
+    """Role-based membership linking users to a team Workspace."""
+
+    ROLE_CHOICES = [
+        ('owner', 'Owner'),
+        ('admin', 'Admin'),
+        ('member', 'Member'),
+    ]
+
+    workspace = models.ForeignKey(Workspace, on_delete=models.CASCADE, related_name='memberships')
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name='workspace_memberships',
+    )
+    role = models.CharField(max_length=16, choices=ROLE_CHOICES, default='member')
+    joined_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=['workspace', 'user'], name='uq_workspace_member'),
+        ]
+
+    def __str__(self):
+        return f"WorkspaceMembership(workspace_id={self.workspace_id}, user_id={self.user_id}, role={self.role})"
