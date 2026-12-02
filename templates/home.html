@@ -230,6 +230,77 @@
     </div>
 </section>
 
+<!-- Full Platform Capabilities -->
+<section class="bg-white border-b border-slate-200 py-16">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 space-y-10">
+        <div class="max-w-2xl space-y-2">
+            <h2 class="text-2xl font-semibold text-slate-900">Everything you need in one link platform</h2>
+            <p class="text-base text-slate-600">Built for creators, marketing teams, and developers.</p>
+        </div>
+
+        <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
+            <div class="rounded-xl border border-slate-200 bg-[#F9FAFB] p-5 space-y-2">
+                <span class="material-symbols-outlined text-[#4F46E5] text-xl">all_inclusive</span>
+                <h3 class="text-base font-semibold text-slate-900">Unlimited guest links</h3>
+                <p class="text-sm text-slate-600">Shorten as many links as you need right from the home page without signing up.</p>
+            </div>
+            <div class="rounded-xl border border-slate-200 bg-[#F9FAFB] p-5 space-y-2">
+                <span class="material-symbols-outlined text-[#4F46E5] text-xl">qr_code_scanner</span>
+                <h3 class="text-base font-semibold text-slate-900">Tracked QR codes</h3>
+                <p class="text-sm text-slate-600">Every scan through <code class="text-xs font-mono">/q/&lt;code&gt;/</code> is logged in real time at no extra cost.</p>
+            </div>
+            <div class="rounded-xl border border-slate-200 bg-[#F9FAFB] p-5 space-y-2">
+                <span class="material-symbols-outlined text-[#4F46E5] text-xl">view_agenda</span>
+                <h3 class="text-base font-semibold text-slate-900">Link-in-bio pages</h3>
+                <p class="text-sm text-slate-600">Publish clean <code class="text-xs font-mono">/p/&lt;slug&gt;/</code> landing pages for your bio links in seconds.</p>
+            </div>
+            <div class="rounded-xl border border-slate-200 bg-[#F9FAFB] p-5 space-y-2">
+                <span class="material-symbols-outlined text-[#4F46E5] text-xl">campaign</span>
+                <h3 class="text-base font-semibold text-slate-900">Campaigns &amp; UTM builder</h3>
+                <p class="text-sm text-slate-600">Attach reusable <code class="text-xs font-mono">utm_source</code>, <code class="text-xs font-mono">utm_medium</code>, and <code class="text-xs font-mono">utm_campaign</code> tags.</p>
+            </div>
+            <div class="rounded-xl border border-slate-200 bg-[#F9FAFB] p-5 space-y-2">
+                <span class="material-symbols-outlined text-[#4F46E5] text-xl">public</span>
+                <h3 class="text-base font-semibold text-slate-900">City &amp; country analytics</h3>
+                <p class="text-sm text-slate-600">Inspect visitor country, city, device, browser, and top referrer domains.</p>
+            </div>
+            <div class="rounded-xl border border-slate-200 bg-[#F9FAFB] p-5 space-y-2">
+                <span class="material-symbols-outlined text-[#4F46E5] text-xl">groups</span>
+                <h3 class="text-base font-semibold text-slate-900">Branded links &amp; teams</h3>
+                <p class="text-sm text-slate-600">Verify branded hostnames and collaborate with role-based team workspaces.</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Developer API Preview -->
+<section class="bg-[#F9FAFB] border-b border-slate-200 py-16">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 grid md:grid-cols-2 gap-10 items-center">
+        <div class="space-y-4">
+            <h2 class="text-2xl font-semibold text-slate-900">Built for automation &amp; REST APIs</h2>
+            <p class="text-base text-slate-600">
+                Create links, fetch analytics, and generate AI slug suggestions programmatically using JWT or revocable <code class="text-xs font-mono bg-white px-1.5 py-0.5 rounded border border-slate-200">X-API-Key</code> tokens.
+            </p>
+            <div class="pt-1">
+                <a href="{% url 'account_signup' %}"
+                   class="inline-flex items-center gap-1.5 text-sm font-medium text-[#4F46E5] hover:underline">
+                    Get your API key in Settings
+                    <span class="material-symbols-outlined text-base">arrow_forward</span>
+                </a>
+            </div>
+        </div>
+        <div class="rounded-xl border border-slate-200 bg-slate-900 text-slate-100 p-5 font-mono text-xs overflow-x-auto leading-relaxed">
+<pre>curl -X POST https://trimrr.co/api/links/ \
+  -H "X-API-Key: tm_live_your_key" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "original_url": "https://example.com/launch",
+    "custom_alias": "launch-26"
+  }'</pre>
+        </div>
+    </div>
+</section>
+
 <!-- FAQ Section -->
 <section class="bg-white border-b border-slate-200 py-16" x-data="{ openFaq: null }">
     <div class="max-w-3xl mx-auto px-4 sm:px-6 space-y-6">
