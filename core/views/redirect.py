@@ -35,13 +35,15 @@ class LinkRedirectView(View):
         ip = get_client_ip(request)
         ua = request.META.get('HTTP_USER_AGENT', '')
         ref = request.META.get('HTTP_REFERER', '')
+        country = request.META.get('HTTP_CF_IPCOUNTRY', '') or request.META.get('HTTP_X_VERCEL_IP_COUNTRY', '')
+        city = request.META.get('HTTP_X_VERCEL_IP_CITY', '')
 
         try:
-            log_click.delay(short_code, ip, ua, ref, source=source)
+            log_click.delay(short_code, ip, ua, ref, source=source, country=country, city=city)
         except Exception:
             # Never fail a redirect if Celery or analytics persistence errors out.
             try:
-                log_click(short_code, ip, ua, ref, source=source)
+                log_click(short_code, ip, ua, ref, source=source, country=country, city=city)
             except Exception:
                 pass
 

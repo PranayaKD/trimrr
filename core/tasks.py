@@ -30,7 +30,7 @@ def _normalize_ip_for_inet(raw_ip):
 
 
 @shared_task
-def log_click(short_code, ip_address, user_agent_string, referrer, source='link'):
+def log_click(short_code, ip_address, user_agent_string, referrer, source='link', country='', city=''):
     """Persist a single redirect click event with clamped telemetry fields."""
     try:
         from analytics.models import ClickEvent
@@ -72,6 +72,8 @@ def log_click(short_code, ip_address, user_agent_string, referrer, source='link'
             browser=(browser or 'Unknown')[:50],
             referrer=(referrer or '').strip()[:2048] or None,
             source=(source or 'link')[:16],
+            country=(country or '').strip()[:100] or None,
+            city=(city or '').strip()[:100] or None,
             timestamp=timezone.now(),
         )
     except Exception as exc:

@@ -167,3 +167,40 @@ class Campaign(models.Model):
 
     def __str__(self):
         return f"Campaign({self.name}, owner_id={self.owner_id})"
+
+
+class BioPage(models.Model):
+    """Link-in-bio landing page owned by an authenticated user."""
+
+    owner = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name='bio_pages',
+    )
+    slug = models.SlugField(max_length=60, unique=True)
+    title = models.CharField(max_length=120)
+    bio = models.TextField(blank=True, default='')
+    is_published = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return f"BioPage({self.slug})"
+
+
+class BioLink(models.Model):
+    """Individual link item displayed on a BioPage."""
+
+    page = models.ForeignKey(BioPage, on_delete=models.CASCADE, related_name='items')
+    label = models.CharField(max_length=120)
+    url = models.URLField(max_length=2048)
+    position = models.PositiveIntegerField(default=0)
+    is_active = models.BooleanField(default=True)
+
+    class Meta:
+        ordering = ['position', 'id']
+
+    def __str__(self):
+        return f"BioLink({self.label} -> {self.page.slug})"

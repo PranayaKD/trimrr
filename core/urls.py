@@ -17,6 +17,7 @@ urlpatterns = [
     path('privacy/', views.PrivacyView.as_view(), name='privacy'),
     path('terms/', views.TermsView.as_view(), name='terms'),
     path('contact/', views.ContactView.as_view(), name='contact'),
+    path('p/<slug:slug>/', views.BioPagePublicView.as_view(), name='bio_page'),
     path('q/<str:short_code>/', views.QRRedirectView.as_view(), name='qr_redirect'),
     path('<str:short_code>/', views.LinkRedirectView.as_view(), name='redirect'),
 ]

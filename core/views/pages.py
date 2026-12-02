@@ -326,6 +326,19 @@ class SettingsView(LoginRequiredMixin, View):
         return redirect('settings')
 
 
+class BioPagePublicView(View):
+    """Public Link-in-Bio landing page (/p/<slug>/)."""
+
+    def get(self, request, slug):
+        from core.models import BioPage
+
+        page = BioPage.objects.filter(slug=slug, is_published=True).first()
+        if not page:
+            return render(request, '404.html', status=404)
+        items = page.items.filter(is_active=True).order_by('position', 'id')
+        return render(request, 'bio_page.html', {'page': page, 'items': items})
+
+
 class ContactView(View):
     """Rate-limited contact form validating email and preventing SMTP header injection."""
 

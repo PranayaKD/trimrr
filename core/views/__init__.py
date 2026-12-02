@@ -19,6 +19,7 @@ from core.views.pages import (
     TermsView,
     SettingsView,
     ContactView,
+    BioPagePublicView,
 )
 
 # ── Health Probes ───────────────────────────────────────────────────
