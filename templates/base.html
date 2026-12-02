@@ -123,6 +123,7 @@
                 <div class="hidden md:flex gap-6">
                     <a class="text-slate-600 dark:text-slate-400 hover:text-blue-500 transition-colors font-['Inter'] tracking-tight" href="{% url 'home' %}">Home</a>
                     <a class="text-slate-600 dark:text-slate-400 hover:text-blue-500 transition-colors font-['Inter'] tracking-tight" href="{% url 'home' %}#features">Features</a>
+                    <a class="text-slate-600 dark:text-slate-400 hover:text-[#4F46E5] transition-colors font-['Inter'] tracking-tight" href="{% url 'home' %}#features">Features</a>
                     <a class="text-slate-600 dark:text-slate-400 hover:text-blue-500 transition-colors font-['Inter'] tracking-tight" href="{% url 'pricing' %}">Pricing</a>
                 </div>
             </div>
@@ -164,6 +165,7 @@
 
             <div class="flex flex-col gap-4">
                 <a @click="mobileOpen = false" class="text-lg font-bold text-on-surface" href="{% url 'home' %}">Home</a>
+                <a @click="mobileOpen = false" class="text-lg font-bold text-on-surface" href="{% url 'home' %}#features">Features</a>
                 <a @click="mobileOpen = false" class="text-lg font-bold text-on-surface" href="{% url 'home' %}#features">Features</a>
                 <a @click="mobileOpen = false" class="text-lg font-bold text-on-surface" href="{% url 'pricing' %}">Pricing</a>
 
