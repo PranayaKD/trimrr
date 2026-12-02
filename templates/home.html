@@ -429,6 +429,140 @@
     </div>
 </section>
 
+<!-- Enterprise / Pro Low-Friction Inquiry Wizard (1 Question at a Time) -->
+<section class="bg-white border-b border-slate-200 py-16">
+    <div class="max-w-2xl mx-auto px-4 sm:px-6"
+         x-data="{
+            step: 1,
+            goal: '',
+            volume: '',
+            name: '',
+            email: '',
+            sending: false,
+            sent: false,
+            errorMsg: '',
+            pickGoal(val) { this.goal = val; this.step = 2; },
+            pickVolume(val) { this.volume = val; this.step = 3; },
+            async submitInquiry() {
+                this.errorMsg = '';
+                if (!this.name.trim() || !this.email.trim()) {
+                    this.errorMsg = 'Please enter your name and email.';
+                    return;
+                }
+                this.sending = true;
+                try {
+                    const body = new URLSearchParams({
+                        csrfmiddlewaretoken: window.trimrr.getCsrfToken(),
+                        name: this.name.trim(),
+                        email: this.email.trim(),
+                        subject: 'enterprise',
+                        message: `Enterprise/Pro Inquiry — Focus: ${this.goal}, Monthly Volume: ${this.volume}`,
+                    });
+                    const res = await fetch('/contact/', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                        body: body.toString(),
+                    });
+                    if (res.ok || res.redirected) {
+                        this.sent = true;
+                    } else {
+                        this.errorMsg = 'Could not send inquiry. Please try again.';
+                    }
+                } catch (e) {
+                    this.errorMsg = 'Network error. Please try again.';
+                } finally {
+                    this.sending = false;
+                }
+            }
+         }">
+        <div class="rounded-xl border border-slate-200 bg-[#F9FAFB] p-6 sm:p-8 space-y-6">
+            <div class="flex items-center justify-between">
+                <div>
+                    <span class="text-xs font-medium text-[#4F46E5]">Pro &amp; Enterprise</span>
+                    <h2 class="text-xl sm:text-2xl font-semibold text-slate-900 mt-0.5">Get a tailored setup</h2>
+                </div>
+                <span x-show="!sent" class="text-xs font-medium text-slate-500" x-text="`Step ${step} of 3`"></span>
+            </div>
+
+            <!-- Progress Bar -->
+            <div x-show="!sent" class="w-full h-1.5 bg-slate-200 rounded-full overflow-hidden">
+                <div class="h-full bg-[#4F46E5] transition-all duration-300" :style="`width: ${(step / 3) * 100}%`"></div>
+            </div>
+
+            <!-- Step 1 -->
+            <div x-show="!sent && step === 1" class="space-y-3">
+                <p class="text-base font-medium text-slate-900">1. What are you looking to scale?</p>
+                <div class="grid sm:grid-cols-2 gap-3">
+                    <button type="button" @click="pickGoal('Link Volume & QR Campaigns')"
+                            class="text-left rounded-xl border border-slate-200 bg-white hover:border-[#4F46E5] p-4 text-sm font-medium text-slate-800 transition-colors">
+                        Link volume &amp; QR campaigns
+                    </button>
+                    <button type="button" @click="pickGoal('Team Workspaces')"
+                            class="text-left rounded-xl border border-slate-200 bg-white hover:border-[#4F46E5] p-4 text-sm font-medium text-slate-800 transition-colors">
+                        Team workspaces &amp; roles
+                    </button>
+                    <button type="button" @click="pickGoal('API & Branded Links')"
+                            class="text-left rounded-xl border border-slate-200 bg-white hover:border-[#4F46E5] p-4 text-sm font-medium text-slate-800 transition-colors">
+                        REST API &amp; branded links
+                    </button>
+                    <button type="button" @click="pickGoal('All of the above')"
+                            class="text-left rounded-xl border border-slate-200 bg-white hover:border-[#4F46E5] p-4 text-sm font-medium text-slate-800 transition-colors">
+                        All of the above
+                    </button>
+                </div>
+            </div>
+
+            <!-- Step 2 -->
+            <div x-show="!sent && step === 2" x-cloak class="space-y-3">
+                <div class="flex items-center justify-between">
+                    <p class="text-base font-medium text-slate-900">2. Expected monthly clicks?</p>
+                    <button type="button" @click="step = 1" class="text-xs text-slate-500 hover:text-slate-800">Back</button>
+                </div>
+                <div class="grid sm:grid-cols-3 gap-3">
+                    <button type="button" @click="pickVolume('Under 50k / mo')"
+                            class="rounded-xl border border-slate-200 bg-white hover:border-[#4F46E5] p-4 text-sm font-medium text-slate-800 transition-colors">
+                        Under 50k / mo
+                    </button>
+                    <button type="button" @click="pickVolume('50k - 500k / mo')"
+                            class="rounded-xl border border-slate-200 bg-white hover:border-[#4F46E5] p-4 text-sm font-medium text-slate-800 transition-colors">
+                        50k – 500k / mo
+                    </button>
+                    <button type="button" @click="pickVolume('500k+ / mo')"
+                            class="rounded-xl border border-slate-200 bg-white hover:border-[#4F46E5] p-4 text-sm font-medium text-slate-800 transition-colors">
+                        500k+ / mo
+                    </button>
+                </div>
+            </div>
+
+            <!-- Step 3 -->
+            <div x-show="!sent && step === 3" x-cloak class="space-y-3">
+                <div class="flex items-center justify-between">
+                    <p class="text-base font-medium text-slate-900">3. Where should we send your quote?</p>
+                    <button type="button" @click="step = 2" class="text-xs text-slate-500 hover:text-slate-800">Back</button>
+                </div>
+                <div class="grid sm:grid-cols-2 gap-3">
+                    <input type="text" x-model="name" placeholder="Your name"
+                           class="w-full h-12 rounded-xl border border-slate-200 bg-white px-3.5 text-sm text-slate-900 focus:border-[#4F46E5] focus:ring-0">
+                    <input type="email" x-model="email" placeholder="Work email"
+                           class="w-full h-12 rounded-xl border border-slate-200 bg-white px-3.5 text-sm text-slate-900 focus:border-[#4F46E5] focus:ring-0">
+                </div>
+                <p x-show="errorMsg" x-cloak class="text-xs text-red-600 font-medium" x-text="errorMsg"></p>
+                <button type="button" @click="submitInquiry()" :disabled="sending"
+                        class="w-full min-h-[48px] rounded-xl bg-[#4F46E5] hover:bg-[#4338CA] text-white font-medium text-base transition-colors disabled:opacity-60">
+                    <span x-text="sending ? 'Sending...' : 'Request Pro / Enterprise setup'">Request Pro / Enterprise setup</span>
+                </button>
+            </div>
+
+            <!-- Confirmation -->
+            <div x-show="sent" x-cloak class="text-center py-4 space-y-2">
+                <span class="material-symbols-outlined text-3xl text-[#4F46E5]">check_circle</span>
+                <h3 class="text-lg font-semibold text-slate-900">Inquiry received</h3>
+                <p class="text-sm text-slate-600">We received your <span class="font-medium" x-text="goal"></span> request and will reply shortly.</p>
+            </div>
+        </div>
+    </div>
+</section>
+
 <!-- FAQ Section -->
 <section class="bg-white border-b border-slate-200 py-16" x-data="{ openFaq: null }">
     <div class="max-w-3xl mx-auto px-4 sm:px-6 space-y-6">
