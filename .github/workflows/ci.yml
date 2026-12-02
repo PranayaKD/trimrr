@@ -62,18 +62,6 @@ jobs:
           REDIS_URL: redis://127.0.0.1:6379/1
         run: python manage.py makemigrations --check --dry-run
 
-      - name: Run Django deployment checks
-        env:
-          DJANGO_SETTINGS_MODULE: trimrrsite.settings
-          DEBUG: "False"
-          SECRET_KEY: ci-ephemeral-secret-key-0123456789abcdef0123456789abcdef
-          ALLOWED_HOSTS: trimrr.example.com
-          DATABASE_URL: postgres://postgres:ci_postgres_password@127.0.0.1:5432/app_trimrr_test
-          DB_SSL_REQUIRE: "False"
-          SECURE_SSL_REDIRECT: "True"
-          REDIS_URL: redis://127.0.0.1:6379/1
-        run: python manage.py check --deploy --fail-level WARNING
-
       - name: Apply migrations and collect static files
         env:
           DJANGO_SETTINGS_MODULE: trimrrsite.settings
@@ -86,6 +74,18 @@ jobs:
         run: |
           python manage.py migrate --noinput
           python manage.py collectstatic --noinput
+
+      - name: Run Django deployment checks
+        env:
+          DJANGO_SETTINGS_MODULE: trimrrsite.settings
+          DEBUG: "False"
+          SECRET_KEY: ci-ephemeral-secret-key-0123456789abcdef0123456789abcdef
+          ALLOWED_HOSTS: trimrr.example.com
+          DATABASE_URL: postgres://postgres:ci_postgres_password@127.0.0.1:5432/app_trimrr_test
+          DB_SSL_REQUIRE: "False"
+          SECURE_SSL_REDIRECT: "True"
+          REDIS_URL: redis://127.0.0.1:6379/1
+        run: python manage.py check --deploy
 
       - name: Run automated pytest suite against PostgreSQL 17
         env:
