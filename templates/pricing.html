@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}Pricing | Trimrr Editorial{% endblock %}
+{% block title %}Pricing | Trimrr{% endblock %}
 
 {% block extra_head %}
 <style>
@@ -18,10 +18,8 @@
             Simple, Transparent Pricing
         </h1>
         <p class="text-on-surface-variant text-lg max-w-2xl mx-auto mb-10 leading-relaxed">
-            Choose the architectural foundation for your digital reach. Scale your precision without hidden complexities.
+            Start free with core link shortening and analytics, or upgrade to Pro for unlimited monthly links and higher daily AI slug limits.
         </p>
-        
-
     </section>
 
     <!-- Pricing Cards -->
@@ -38,15 +36,19 @@
             <ul class="space-y-4 mb-10 flex-grow">
                 <li class="flex items-start gap-3">
                     <span class="material-symbols-outlined text-primary text-sm mt-0.5">check</span>
-                    <span class="text-sm text-on-surface">Up to 15 Short links/mo</span>
+                    <span class="text-sm text-on-surface">Up to 15 short links per calendar month</span>
                 </li>
                 <li class="flex items-start gap-3">
                     <span class="material-symbols-outlined text-primary text-sm mt-0.5">check</span>
-                    <span class="text-sm text-on-surface">Basic analytics</span>
+                    <span class="text-sm text-on-surface">Click analytics (devices, browsers, referrers)</span>
                 </li>
                 <li class="flex items-start gap-3">
                     <span class="material-symbols-outlined text-primary text-sm mt-0.5">check</span>
-                    <span class="text-sm text-on-surface">Standard redirects</span>
+                    <span class="text-sm text-on-surface">5 AI smart alias suggestions per day</span>
+                </li>
+                <li class="flex items-start gap-3">
+                    <span class="material-symbols-outlined text-primary text-sm mt-0.5">check</span>
+                    <span class="text-sm text-on-surface">QR Code generator</span>
                 </li>
             </ul>
             <a href="{% url 'account_signup' %}" class="w-full py-3 px-4 rounded-lg bg-secondary-container text-on-secondary-container font-semibold hover:opacity-90 transition-all text-center">
@@ -69,24 +71,27 @@
             <ul class="space-y-4 mb-10 flex-grow">
                 <li class="flex items-start gap-3">
                     <span class="material-symbols-outlined text-blue-200 text-sm mt-0.5" style="font-variation-settings: 'FILL' 1;">check</span>
-                    <span class="text-sm text-white">Unlimited Short links</span>
+                    <span class="text-sm text-white">Unlimited short links per month</span>
                 </li>
                 <li class="flex items-start gap-3">
                     <span class="material-symbols-outlined text-blue-200 text-sm mt-0.5" style="font-variation-settings: 'FILL' 1;">check</span>
-                    <span class="text-sm text-white">Advanced editorial metrics</span>
+                    <span class="text-sm text-white">100 AI smart alias suggestions per day</span>
                 </li>
                 <li class="flex items-start gap-3">
                     <span class="material-symbols-outlined text-blue-200 text-sm mt-0.5" style="font-variation-settings: 'FILL' 1;">check</span>
-                    <span class="text-sm text-white">Custom domain support</span>
+                    <span class="text-sm text-white">Full click analytics &amp; REST API access</span>
                 </li>
                 <li class="flex items-start gap-3">
                     <span class="material-symbols-outlined text-blue-200 text-sm mt-0.5" style="font-variation-settings: 'FILL' 1;">check</span>
-                    <span class="text-sm text-white">QR Code generator</span>
+                    <span class="text-sm text-white">QR Code generator &amp; link expiry controls</span>
                 </li>
             </ul>
-            <a href="{% url 'checkout_pro' %}" class="w-full py-3 px-4 rounded-lg bg-white text-primary font-black shadow-lg hover:shadow-xl hover:-translate-y-0.5 active:translate-y-0 transition-all text-center flex flex-col items-center justify-center leading-tight">
-                <span>Upgrade to Pro</span>
-            </a>
+            <form method="POST" action="{% url 'checkout_pro' %}" class="w-full">
+                {% csrf_token %}
+                <button type="submit" class="w-full py-3 px-4 rounded-lg bg-white text-primary font-black shadow-lg hover:shadow-xl hover:-translate-y-0.5 active:translate-y-0 transition-all text-center flex flex-col items-center justify-center leading-tight">
+                    <span>Upgrade to Pro</span>
+                </button>
+            </form>
         </div>
 
         <!-- Business Plan -->
@@ -105,20 +110,20 @@
                 </li>
                 <li class="flex items-start gap-3">
                     <span class="material-symbols-outlined text-primary text-sm mt-0.5">check</span>
-                    <span class="text-sm text-on-surface">Team collaboration (10 seats)</span>
+                    <span class="text-sm text-on-surface">Team collaboration seats (planned)</span>
                 </li>
                 <li class="flex items-start gap-3">
                     <span class="material-symbols-outlined text-primary text-sm mt-0.5">check</span>
-                    <span class="text-sm text-on-surface">API access & webhooks</span>
+                    <span class="text-sm text-on-surface">Shared workspaces &amp; audit logs (planned)</span>
                 </li>
                 <li class="flex items-start gap-3">
                     <span class="material-symbols-outlined text-primary text-sm mt-0.5">check</span>
-                    <span class="text-sm text-on-surface">SLA & Priority support</span>
+                    <span class="text-sm text-on-surface">Priority support</span>
                 </li>
             </ul>
-            <button disabled class="w-full py-3 px-4 rounded-lg border-2 border-outline-variant text-on-surface-variant font-bold cursor-not-allowed text-center flex flex-col items-center justify-center leading-tight">
+            <button type="button" disabled class="w-full py-3 px-4 rounded-lg border-2 border-outline-variant text-on-surface-variant font-bold cursor-not-allowed text-center flex flex-col items-center justify-center leading-tight">
                 <span>Coming Soon</span>
-                <span class="text-[10px] font-normal opacity-70 mt-0.5">Payment Gateway Pending</span>
+                <span class="text-[10px] font-normal opacity-70 mt-0.5">In Future Release</span>
             </button>
         </div>
     </section>
@@ -128,12 +133,12 @@
         <h2 class="text-2xl font-bold text-center mb-12">Frequently Asked Questions</h2>
         <div class="space-y-4">
             <div class="bg-surface-container-low rounded-xl p-6">
-                <h4 class="font-bold text-on-surface mb-2">Can I change my plan later?</h4>
-                <p class="text-sm text-on-surface-variant leading-relaxed">Yes, you can upgrade or downgrade your plan at any time. Changes take effect immediately, and billing is adjusted pro-rata.</p>
+                <h4 class="font-bold text-on-surface mb-2">How does the Pro annual billing work?</h4>
+                <p class="text-sm text-on-surface-variant leading-relaxed">Pro is a one-year plan billed at ₹399 via Razorpay checkout. Once payment signature verification completes, your account upgrades immediately with unlimited monthly links and 100 AI slug suggestions per day.</p>
             </div>
             <div class="bg-surface-container-low rounded-xl p-6">
-                <h4 class="font-bold text-on-surface mb-2">Do you offer custom domains?</h4>
-                <p class="text-sm text-on-surface-variant leading-relaxed">Absolutely. Pro and Business users can connect multiple custom domains to maintain brand consistency.</p>
+                <h4 class="font-bold text-on-surface mb-2">What analytics and API features are included?</h4>
+                <p class="text-sm text-on-surface-variant leading-relaxed">Both Free and Pro accounts include daily click charts, unique visitor estimates, device and browser breakdowns, top 10 referrers, QR code downloads, and REST API access via personal API keys.</p>
             </div>
         </div>
     </section>

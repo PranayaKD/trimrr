@@ -5,28 +5,62 @@
         .glass-header { backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); }
         [x-cloak] { display: none !important; }
     </style>
-    <script src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js" defer></script>
 {% endblock %}
 
 {% block content %}
-<div x-data="{ openCreateModal: false, sidebarOpen: false, sidebarHover: false }" class="flex min-h-screen relative overflow-x-hidden">
+<div x-data="myLinksPage()" x-init="init()" class="flex min-h-screen relative overflow-x-hidden">
     <!-- Modal Inclusion -->
     {% include 'partials/create_link_modal.html' %}
 
+    <!-- Sidebar Overlay (Mobile) -->
+    <div x-show="sidebarOpen" @click="sidebarOpen = false" x-cloak class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[55] md:hidden"></div>
+
     <!-- Sidebar / Navigation Inclusion -->
     {% include 'partials/sidebar.html' %}
+
+    <!-- QR Preview Modal -->
+    <div x-show="qrModalOpen" x-cloak class="fixed inset-0 z-[110] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm" @click.self="qrModalOpen = false">
+        <div class="bg-surface-container-lowest w-full max-w-sm rounded-3xl p-6 shadow-2xl border border-outline-variant/20 space-y-4 text-center">
+            <div class="flex items-center justify-between">
+                <h3 class="text-lg font-black text-on-surface">QR Code Preview</h3>
+                <button type="button" @click="qrModalOpen = false" class="p-1.5 rounded-lg hover:bg-surface-container text-on-surface-variant">
+                    <span class="material-symbols-outlined">close</span>
+                </button>
+            </div>
+            <div class="flex justify-center p-4 bg-white rounded-2xl border border-outline-variant/10">
+                <img x-show="qrTargetUrl" :src="'/qr-image/?url=' + encodeURIComponent(qrTargetUrl)" alt="Link QR Code" class="w-48 h-48 object-contain" />
+            </div>
+            <p class="text-xs font-mono text-on-surface-variant break-all" x-text="qrTargetUrl"></p>
+            <div class="flex gap-2">
+                <a :href="'/qr/?url=' + encodeURIComponent(qrTargetUrl) + '&download=1'"
+                   class="flex-1 bg-primary text-white py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider hover:opacity-90">
+                    Download PNG
+                </a>
+                <button type="button" @click="qrModalOpen = false"
+                        class="flex-1 bg-surface-container text-on-surface py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider">
+                    Close
+                </button>
+            </div>
+        </div>
+    </div>
 
     <!-- Main Content -->
     <div class="flex-1 flex flex-col min-w-0 transition-all duration-300">
         <header class="sticky top-0 z-40 bg-white/80 glass-header flex items-center justify-between px-6 py-4 border-b border-surface-container-high/50">
             <div class="flex items-center gap-4">
-                <button @click="sidebarOpen = true" class="md:hidden p-2 text-on-surface-variant rounded-lg transition-colors">
+                <button type="button" @click="sidebarOpen = true" class="md:hidden p-2 text-on-surface-variant rounded-lg transition-colors">
                     <span class="material-symbols-outlined">menu</span>
                 </button>
                 <h2 class="text-xl font-extrabold tracking-tight text-on-surface">My Links</h2>
             </div>
-            <div class="text-xs font-bold text-on-surface-variant uppercase tracking-widest bg-surface-container-high px-3 py-1.5 rounded-full">
-                {{ links.count }} Links
+            <div class="flex items-center gap-3">
+                <div class="text-xs font-bold text-on-surface-variant uppercase tracking-widest bg-surface-container-high px-3 py-1.5 rounded-full">
+                    <span x-text="hydrated ? totalCount : {{ links.count|default:0 }}">{{ links.count|default:0 }}</span> Links
+                </div>
+                <button type="button" @click="openCreateModal = true" class="bg-gradient-primary text-white px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider shadow-sm hover:opacity-90 flex items-center gap-1.5">
+                    <span class="material-symbols-outlined text-base">add</span>
+                    New Link
+                </button>
             </div>
         </header>
 
@@ -34,68 +68,284 @@
             <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div>
                     <h1 class="text-3xl font-black text-on-surface tracking-tighter">My Links</h1>
-                    <p class="text-on-surface-variant font-medium">Manage all your shortened links in one place.</p>
+                    <p class="text-on-surface-variant font-medium">Search, toggle, copy, inspect QR codes, or remove your links.</p>
                 </div>
                 <div class="flex items-center gap-3">
                     <div class="relative">
                         <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant text-sm">search</span>
-                        <input type="text" placeholder="Search links..." class="pl-10 pr-4 py-2.5 bg-surface-container-low border-none rounded-xl text-sm focus:ring-2 focus:ring-primary transition-all w-64 shadow-sm" />
+                        <input type="text"
+                               x-model="query"
+                               @input.debounce.300ms="page = 1; fetchLinks()"
+                               placeholder="Search URL, slug, or title..."
+                               class="pl-10 pr-4 py-2.5 bg-surface-container-low border-none rounded-xl text-sm focus:ring-2 focus:ring-primary transition-all w-64 shadow-sm" />
                     </div>
                 </div>
             </div>
+
+            <div x-show="errorMessage" x-cloak class="px-4 py-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm font-medium" x-text="errorMessage"></div>
 
             <!-- Table View -->
             <div class="overflow-x-auto rounded-3xl bg-surface-container-lowest shadow-sm border border-outline-variant/10">
                 <div class="min-w-[800px] md:min-w-0">
                     <table class="w-full text-left border-collapse">
-                    <thead>
-                        <tr class="bg-surface-container-low">
-                            <th class="px-6 py-5 text-[10px] font-black uppercase tracking-widest text-on-surface-variant">Original URL</th>
-                            <th class="px-6 py-5 text-[10px] font-black uppercase tracking-widest text-on-surface-variant">Short Link</th>
-                            <th class="px-6 py-5 text-[10px] font-black uppercase tracking-widest text-on-surface-variant text-center">Clicks</th>
-                            <th class="px-6 py-5 text-[10px] font-black uppercase tracking-widest text-on-surface-variant">Created</th>
-                            <th class="px-6 py-5 text-[10px] font-black uppercase tracking-widest text-on-surface-variant text-right">Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody class="divide-y divide-outline-variant/10">
-                        {% for link in links %}
-                        <tr class="hover:bg-primary/5 transition-all group">
-                            <td class="px-6 py-5">
-                                <div class="flex flex-col">
-                                    <span class="text-sm font-bold text-on-surface truncate max-w-xs">{{ link.original_url }}</span>
-                                    <span class="text-[10px] text-on-surface-variant font-medium">Link is active</span>
-                                </div>
-                            </td>
-                            <td class="px-6 py-5">
-                                <a href="{% url 'link_analytics' link.short_code %}" class="text-sm font-black text-primary hover:underline group-hover:translate-x-1 inline-block transition-transform">
-                                    {{ request.get_host }}/{{ link.short_code }}
-                                </a>
-                            </td>
-                            <td class="px-6 py-5 text-center">
-                                <span class="inline-flex items-center px-3 py-1 rounded-lg text-xs font-black bg-primary/10 text-primary">
-                                    {{ link.clicks.count }}
-                                </span>
-                            </td>
-                            <td class="px-6 py-5">
-                                <span class="text-xs font-bold text-on-surface-variant">{{ link.created_at|date:"M d, Y" }}</span>
-                            </td>
-                            <td class="px-6 py-5 text-right">
-                                <div class="flex items-center justify-end gap-2">
-                                    <a href="{% url 'link_analytics' link.short_code %}" class="p-2.5 hover:bg-primary text-primary hover:text-white rounded-xl transition-all shadow-sm">
-                                        <span class="material-symbols-outlined text-lg">bar_chart</span>
+                        <thead>
+                            <tr class="bg-surface-container-low">
+                                <th class="px-6 py-5 text-[10px] font-black uppercase tracking-widest text-on-surface-variant">Original URL</th>
+                                <th class="px-6 py-5 text-[10px] font-black uppercase tracking-widest text-on-surface-variant">Short Link</th>
+                                <th class="px-6 py-5 text-[10px] font-black uppercase tracking-widest text-on-surface-variant text-center">Status</th>
+                                <th class="px-6 py-5 text-[10px] font-black uppercase tracking-widest text-on-surface-variant text-center">Clicks</th>
+                                <th class="px-6 py-5 text-[10px] font-black uppercase tracking-widest text-on-surface-variant">Created</th>
+                                <th class="px-6 py-5 text-[10px] font-black uppercase tracking-widest text-on-surface-variant text-right">Actions</th>
+                            </tr>
+                        </thead>
+
+                        <!-- Server-rendered initial rows prior to hydration -->
+                        <tbody class="divide-y divide-outline-variant/10" x-show="!hydrated">
+                            {% for link in links %}
+                            {% with slug=link.custom_alias|default:link.short_code %}
+                            <tr class="hover:bg-primary/5 transition-all group">
+                                <td class="px-6 py-5">
+                                    <div class="flex flex-col">
+                                        <span class="text-sm font-bold text-on-surface truncate max-w-xs">{{ link.original_url }}</span>
+                                        {% if link.title %}
+                                        <span class="text-[11px] text-on-surface-variant font-medium truncate max-w-xs">{{ link.title }}</span>
+                                        {% endif %}
+                                    </div>
+                                </td>
+                                <td class="px-6 py-5">
+                                    <a href="{% url 'link_analytics' slug %}" class="text-sm font-black text-primary hover:underline">
+                                        {{ request.get_host }}/{{ slug }}
                                     </a>
-                                    <button class="p-2.5 hover:bg-slate-900 text-on-surface-variant hover:text-white rounded-xl transition-all shadow-sm" onclick="alert('Copied!')">
-                                        <span class="material-symbols-outlined text-lg">content_copy</span>
-                                    </button>
-                                </div>
-                            </td>
-                        </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
+                                </td>
+                                <td class="px-6 py-5 text-center">
+                                    <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[10px] font-black bg-emerald-50 text-emerald-700 uppercase">
+                                        Active
+                                    </span>
+                                </td>
+                                <td class="px-6 py-5 text-center">
+                                    <span class="inline-flex items-center px-3 py-1 rounded-lg text-xs font-black bg-primary/10 text-primary">
+                                        {{ link.total_clicks|default:0 }}
+                                    </span>
+                                </td>
+                                <td class="px-6 py-5">
+                                    <span class="text-xs font-bold text-on-surface-variant">{{ link.created_at|date:"M d, Y" }}</span>
+                                </td>
+                                <td class="px-6 py-5 text-right">
+                                    <div class="flex items-center justify-end gap-2">
+                                        <a href="{% url 'link_analytics' slug %}" class="p-2.5 hover:bg-primary text-primary hover:text-white rounded-xl transition-all shadow-sm" title="Analytics">
+                                            <span class="material-symbols-outlined text-lg">bar_chart</span>
+                                        </a>
+                                        <button type="button"
+                                                data-copy-url="{{ request.scheme }}://{{ request.get_host }}/{{ slug }}/"
+                                                @click="window.trimrr.copyFromDataset($el)"
+                                                class="p-2.5 hover:bg-slate-900 text-on-surface-variant hover:text-white rounded-xl transition-all shadow-sm"
+                                                title="Copy Short URL">
+                                            <span class="material-symbols-outlined text-lg">content_copy</span>
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% endwith %}
+                            {% empty %}
+                            <tr>
+                                <td colspan="6" class="px-6 py-16 text-center text-sm text-on-surface-variant font-medium">
+                                    No links created yet. Click New Link to get started.
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+
+                        <!-- Live JSON-driven rows -->
+                        <tbody class="divide-y divide-outline-variant/10" x-cloak x-show="hydrated">
+                            <template x-for="link in items" :key="link.id">
+                                <tr class="hover:bg-primary/5 transition-all group">
+                                    <td class="px-6 py-5">
+                                        <div class="flex flex-col">
+                                            <span class="text-sm font-bold text-on-surface truncate max-w-xs" x-text="link.original_url"></span>
+                                            <span x-show="link.title" class="text-[11px] text-on-surface-variant font-medium truncate max-w-xs" x-text="link.title"></span>
+                                        </div>
+                                    </td>
+                                    <td class="px-6 py-5">
+                                        <a :href="`/analytics/${link.custom_alias || link.short_code}/`"
+                                           class="text-sm font-black text-primary hover:underline"
+                                           x-text="`${window.location.host}/${link.custom_alias || link.short_code}`"></a>
+                                    </td>
+                                    <td class="px-6 py-5 text-center">
+                                        <button type="button"
+                                                @click="toggleActive(link)"
+                                                class="inline-flex items-center px-2.5 py-1 rounded-full text-[10px] font-black uppercase transition-colors"
+                                                :class="link.is_active ? 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'"
+                                                x-text="link.is_active ? 'Active' : 'Inactive'"></button>
+                                    </td>
+                                    <td class="px-6 py-5 text-center">
+                                        <span class="inline-flex items-center px-3 py-1 rounded-lg text-xs font-black bg-primary/10 text-primary"
+                                              x-text="link.total_clicks ?? 0"></span>
+                                    </td>
+                                    <td class="px-6 py-5">
+                                        <span class="text-xs font-bold text-on-surface-variant" x-text="formatDate(link.created_at)"></span>
+                                    </td>
+                                    <td class="px-6 py-5 text-right">
+                                        <div class="flex items-center justify-end gap-1.5">
+                                            <a :href="`/analytics/${link.custom_alias || link.short_code}/`"
+                                               class="p-2 hover:bg-primary text-primary hover:text-white rounded-xl transition-all"
+                                               title="Analytics">
+                                                <span class="material-symbols-outlined text-lg">bar_chart</span>
+                                            </a>
+                                            <button type="button"
+                                                    @click="openQrModal(link)"
+                                                    class="p-2 hover:bg-surface-container text-on-surface-variant rounded-xl transition-all"
+                                                    title="QR Code">
+                                                <span class="material-symbols-outlined text-lg">qr_code_2</span>
+                                            </button>
+                                            <button type="button"
+                                                    :data-copy-url="link.short_url"
+                                                    @click="window.trimrr.copyFromDataset($el)"
+                                                    class="p-2 hover:bg-slate-900 text-on-surface-variant hover:text-white rounded-xl transition-all"
+                                                    title="Copy Short URL">
+                                                <span class="material-symbols-outlined text-lg">content_copy</span>
+                                            </button>
+                                            <button type="button"
+                                                    @click="deleteLink(link)"
+                                                    class="p-2 hover:bg-error/10 text-error rounded-xl transition-all"
+                                                    title="Delete Permanently">
+                                                <span class="material-symbols-outlined text-lg">delete</span>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            </template>
+                            <template x-if="!loading && items.length === 0">
+                                <tr>
+                                    <td colspan="6" class="px-6 py-16 text-center text-sm text-on-surface-variant font-medium">
+                                        No matching links found.
+                                    </td>
+                                </tr>
+                            </template>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Pagination Controls -->
+            <div x-show="hydrated && (nextUrl || prevUrl)" x-cloak class="flex items-center justify-between pt-2">
+                <p class="text-xs font-bold text-on-surface-variant uppercase tracking-wider">
+                    Page <span x-text="page"></span> &middot; <span x-text="totalCount"></span> total
+                </p>
+                <div class="flex items-center gap-2">
+                    <button type="button"
+                            @click="if (prevUrl && page > 1) { page -= 1; fetchLinks(); }"
+                            :disabled="!prevUrl || page <= 1"
+                            class="px-4 py-2 rounded-xl bg-surface-container text-xs font-bold text-on-surface disabled:opacity-40">
+                        Previous
+                    </button>
+                    <button type="button"
+                            @click="if (nextUrl) { page += 1; fetchLinks(); }"
+                            :disabled="!nextUrl"
+                            class="px-4 py-2 rounded-xl bg-primary text-xs font-bold text-white disabled:opacity-40">
+                        Next
+                    </button>
                 </div>
             </div>
         </main>
     </div>
 </div>
+{% endblock %}
+
+{% block extra_body %}
+<script>
+    function myLinksPage() {
+        return {
+            openCreateModal: false,
+            sidebarOpen: false,
+            sidebarHover: false,
+            hydrated: false,
+            loading: false,
+            query: '',
+            page: 1,
+            items: [],
+            totalCount: 0,
+            nextUrl: null,
+            prevUrl: null,
+            errorMessage: '',
+            qrModalOpen: false,
+            qrTargetUrl: '',
+            init() {
+                this.fetchLinks();
+            },
+            async fetchLinks() {
+                this.loading = true;
+                this.errorMessage = '';
+                try {
+                    const params = new URLSearchParams({ page: String(this.page) });
+                    if (this.query.trim()) {
+                        params.set('q', this.query.trim());
+                    }
+                    const res = await window.trimrr.apiFetch(`/api/links/?${params.toString()}`);
+                    const data = await res.json().catch(() => ({}));
+                    if (!res.ok) {
+                        this.errorMessage = window.trimrr.extractErrorMessage(data, 'Could not load links.');
+                        return;
+                    }
+                    this.items = Array.isArray(data.results) ? data.results : [];
+                    this.totalCount = Number(data.count ?? this.items.length);
+                    this.nextUrl = data.next || null;
+                    this.prevUrl = data.previous || null;
+                    this.hydrated = true;
+                } catch (err) {
+                    this.errorMessage = 'Network error while loading links.';
+                } finally {
+                    this.loading = false;
+                }
+            },
+            openQrModal(link) {
+                this.qrTargetUrl = link.short_url || `${window.location.origin}/${link.custom_alias || link.short_code}/`;
+                this.qrModalOpen = true;
+            },
+            async toggleActive(link) {
+                try {
+                    const res = await window.trimrr.apiFetch(`/api/links/${encodeURIComponent(link.short_code)}/`, {
+                        method: 'PATCH',
+                        body: JSON.stringify({ is_active: !link.is_active }),
+                    });
+                    const data = await res.json().catch(() => ({}));
+                    if (!res.ok) {
+                        window.trimrr.showToast(window.trimrr.extractErrorMessage(data, 'Could not update link.'), true);
+                        return;
+                    }
+                    link.is_active = Boolean(data.is_active);
+                    window.trimrr.showToast(link.is_active ? 'Link reactivated.' : 'Link deactivated.');
+                } catch (err) {
+                    window.trimrr.showToast('Network error updating link.', true);
+                }
+            },
+            async deleteLink(link) {
+                const label = link.custom_alias || link.short_code;
+                if (!window.confirm(`Permanently delete ${label}? This cannot be undone.`)) {
+                    return;
+                }
+                try {
+                    const res = await window.trimrr.apiFetch(`/api/links/${encodeURIComponent(link.short_code)}/`, {
+                        method: 'DELETE',
+                    });
+                    if (!res.ok) {
+                        const data = await res.json().catch(() => ({}));
+                        window.trimrr.showToast(window.trimrr.extractErrorMessage(data, 'Could not delete link.'), true);
+                        return;
+                    }
+                    this.items = this.items.filter((item) => item.id !== link.id);
+                    this.totalCount = Math.max(0, this.totalCount - 1);
+                    window.trimrr.showToast('Link deleted.');
+                } catch (err) {
+                    window.trimrr.showToast('Network error deleting link.', true);
+                }
+            },
+            formatDate(iso) {
+                if (!iso) return '';
+                const d = new Date(iso);
+                if (Number.isNaN(d.getTime())) return '';
+                return d.toLocaleDateString(undefined, { month: 'short', day: '2-digit', year: 'numeric' });
+            },
+        };
+    }
+</script>
 {% endblock %}

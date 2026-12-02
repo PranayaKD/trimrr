@@ -1,250 +1,178 @@
-# Trimrr - High-Throughput URL Shortener & Analytics SaaS
+# Trimrr — URL Shortener, QR Code Generator & Analytics SaaS
 
-[![Django](https://img.shields.io/badge/Django-5.2+-092e20?style=for-the-badge&logo=django&logoColor=white)](https://www.djangoproject.com/)
-[![DRF](https://img.shields.io/badge/DRF-JWT-a30000?style=for-the-badge&logo=django&logoColor=white)](https://www.django-rest-framework.org/)
-[![Redis](https://img.shields.io/badge/Cache-Redis-DC382D?style=for-the-badge&logo=redis&logoColor=white)](https://redis.io/)
-[![Celery](https://img.shields.io/badge/Queue-Celery-37814A?style=for-the-badge&logo=celery&logoColor=white)](https://docs.celeryq.dev/)
-[![Razorpay](https://img.shields.io/badge/Subscriptions-Razorpay-0c2340?style=for-the-badge&logo=razorpay&logoColor=white)](https://razorpay.com/)
-[![Railway](https://img.shields.io/badge/Deploy-Railway-0B0D0E?style=for-the-badge&logo=railway&logoColor=white)](https://railway.app/)
+Trimrr is a multi-user Django and PostgreSQL URL shortener, authenticated QR PNG generator, click analytics service, Razorpay Pro subscription platform, and AI-assisted link metadata helper.
 
-🔗 **Live Demo**: [https://trimrr.up.railway.app](https://trimrr.up.railway.app) | 📂 **GitHub**: [https://github.com/PranayaKD/trimrr](https://github.com/PranayaKD/trimrr)
+[![Python](https://img.shields.io/badge/Python-3.13.6-3776AB?style=flat-square&logo=python&logoColor=white)](https://www.python.org/)
+[![Django](https://img.shields.io/badge/Django-6.0.5-092E20?style=flat-square&logo=django&logoColor=white)](https://www.djangoproject.com/)
+[![DRF](https://img.shields.io/badge/DRF-3.15.2-A30000?style=flat-square)](https://www.django-rest-framework.org/)
+[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-17-4169E1?style=flat-square&logo=postgresql&logoColor=white)](https://www.postgresql.org/)
 
-## 1. Project Overview
-Trimrr is a high-throughput URL shortening and analytics platform engineered to handle sub-millisecond redirection workloads, dynamic QR code synthesis, and clickstream intelligence. The architecture decouples the read-heavy redirection pipeline from write-intensive analytics logging via Redis caching and background worker queues, complemented by JWT-secured REST APIs and Razorpay subscription monetization.
+Repository: [github.com/PranayaKD/trimrr](https://github.com/PranayaKD/trimrr)
 
-## 2. Tech Stack
-- Python 3.12 / 3.13
-- Django 5.2+
-- Django REST Framework (DRF)
-- djangorestframework-simplejwt (JWT Authentication)
-- PostgreSQL (via psycopg2-binary and dj-database-url)
-- Redis & django-redis (Two-tier caching layer)
-- Celery (Distributed asynchronous background task execution)
-- Razorpay Python SDK (Subscription and order management)
-- Django-Allauth (Google OAuth 2.0)
-- QRCode & Pillow (Dynamic vector QR code generation)
-- WhiteNoise with Brotli (Static asset pipeline)
-- Python-Decouple (Environment configuration management)
+---
 
-## 3. Architecture
-The application separates high-velocity redirect execution, asynchronous analytics processing, REST API surfaces, and billing services into modular Django apps:
+## 1. Tech Stack
 
-```
+- **Runtime & Framework**: Python `3.13.6`, Django `6.0.5`, Django REST Framework `3.15.2`
+- **Authentication**: Session auth + `django-allauth` `65.11.1` (Google OAuth via POST), `djangorestframework-simplejwt` `5.4.0` (`30`-minute access / `7`-day rotating blacklisted refresh), SHA-256 hashed `X-API-Key` credentials
+- **Database**: PostgreSQL `17` (`psycopg2-binary` `2.9.10`, `dj-database-url` `2.3.0`)
+- **Cache, Rate Limiting & Queue**: Redis (`redis` `5.2.1`, `django-redis` `6.0.0`), `django-ratelimit` `4.1.0`, Celery `5.4.0` (with automatic `LocMemCache` + eager Celery fallback on local hosts without Redis)
+- **Payments**: Razorpay Python SDK `1.4.1` (one-time Pro upgrade checkout + HMAC webhook handler)
+- **AI Link Suggestions**: `google-genai` `3.6.1` (`gemini-3.5-flash-lite` via Interactions API) + `pydantic` `2.14.4` + deterministic local fallback
+- **Utilities & Serving**: `qrcode` `8.0`, `Pillow` `11.1.0`, `user-agents` `2.2.0`, WhiteNoise `6.8.2`, Gunicorn `23.0.0`, `python-decouple` `3.8`
+- **Frontend**: Server-rendered Django templates + Tailwind Play CDN + Alpine.js `3.14.8` + Anime.js `3.2.2` + `fetch()` JSON endpoints (zero HTMX)
+- **Testing**: `pytest` `9.0.3`, `pytest-django` `4.12.0`, `pytest-cov` `7.1.0`
+
+---
+
+## 2. MVP Scope & Exclusions (`REQ-14`)
+
+Included in the current MVP:
+- Guest shortening (session- + IP-capped) and authenticated user link CRUD with custom aliases, optional `expires_at` (`410 Gone` after expiry), active status toggles, and search/filtering
+- Monthly Free tier limit (`15` created links per UTC month; Pro tier unlimited), immutable monthly quota counters on link deletion/deactivation
+- Cached short code + custom alias redirect resolution (`302`) with async Celery `ClickEvent` logging (`ip_address`, `user_agent`, `device`, `browser`, `referrer`)
+- Daily click totals, device/browser splits, and top-10 referrer domains in analytics
+- Authenticated PNG QR generator (`/qr/`, `/qr-image/`)
+- AI-assisted slug and title generation (`POST /api/links/ai-suggest/`, `5`/day Free, `100`/day Pro) with deterministic fallback
+- Razorpay Pro checkout (`Rs. 399` / `39900` paise INR) and idempotent `payment.captured` / `order.paid` webhook processing
+- Revocable `X-API-Key` management on `/dashboard/settings/` and `/api/auth/keys/`
+- Contact form routing safely to support (`dashpranaya786@gmail.com`) via configured SMTP backend
+
+Explicitly excluded from MVP (`REQ-14`):
+- Custom domains
+- GeoIP `country` / `city` lookups (columns are unused / absent from analytics telemetry)
+- Synthetic metrics (no fake conversion rates or fabricated dashboard badges)
+- Separate post-signup onboarding wizard
+
+---
+
+## 3. Directory Structure
+
+```text
 trimrr/
-├── manage.py                   # Django administration utility
-├── Procfile                    # Web and worker process definitions
-├── requirements.txt            # Project dependencies
-├── .env.example                # Environment variables template
-├── runtime.txt                 # Python runtime version
-├── trimrrsite/                 # Root project configuration
-│   ├── settings.py             # Settings, caching, Celery & JWT configuration
-│   ├── urls.py                 # Central URL routing and API route registration
-│   ├── wsgi.py                 # WSGI application entry point
-│   └── asgi.py                 # ASGI application entry point
-├── core/                       # Core link shortening & redirection domain
-│   ├── models.py               # ShortenedLink model with indexing
-│   ├── serializers.py          # DRF serializers for link lifecycle
-│   ├── tasks.py                # Asynchronous Celery tasks (click logger, email)
-│   ├── urls.py                 # Web template routes and short code resolver
-│   └── views/                  # Modular view controllers
-│       ├── redirect.py         # Sub-millisecond cached redirection engine
-│       ├── api.py              # REST API ViewSets for link CRUD and stats
-│       ├── pages.py            # Dashboard, pricing, and settings view controllers
-│       ├── qr.py               # Standalone QR code streaming generator
-│       └── helpers.py          # URL safety checks, validation, and safe cache utilities
-├── analytics/                  # Clickstream telemetry
-│   ├── models.py               # ClickEvent persistence model
-│   └── serializers.py          # Serialization for analytics charts
-├── accounts/                   # User identity and profile management
-│   ├── views.py                # JWT auth endpoints and profile management
-│   ├── forms.py                # Signup and authentication forms
-│   └── adapters.py             # Custom allauth account adapter
-├── payments/                   # Subscription and payment operations
-│   ├── models.py               # Subscription and PaymentTransaction models
-│   ├── views.py                # Razorpay order generation and HMAC webhook handlers
-│   └── urls.py                 # Payment routes
-├── static/                     # CSS stylesheets, JavaScript, and imagery
-└── templates/                  # Server-side HTML templates (Tailwind / Bootstrap)
+├── manage.py
+├── Dockerfile
+├── docker-compose.yml
+├── Procfile
+├── pytest.ini
+├── requirements.txt
+├── runtime.txt
+├── .env.example
+├── .github/workflows/ci.yml
+├── trimrrsite/
+│   ├── settings.py              # Base / production settings
+│   ├── settings_local.py        # Isolated local Windows dev (PG17 app_trimrr_dev)
+│   ├── settings_test.py         # Isolated pytest runner (PG17 app_trimrr_test)
+│   ├── celery.py
+│   ├── exceptions.py            # Unified {error: {code, message, details, request_id}} handler
+│   ├── middleware.py            # RequestIDMiddleware
+│   └── urls.py
+├── core/
+│   ├── models.py                # ShortenedLink, MonthlyLinkUsage, AIUsageLog
+│   ├── serializers.py
+│   ├── tasks.py                 # log_click, send_password_reset_email
+│   ├── urls.py
+│   ├── ai/
+│   │   ├── client.py            # GeminiInteractionsClient (store=False, 10s timeout)
+│   │   ├── fallback.py          # Shared slug validation + deterministic generator
+│   │   ├── metadata.py          # SSRF-guarded optional metadata fetcher (default off)
+│   │   ├── schemas.py
+│   │   └── service.py           # Two-phase select_for_update quota + LLM orchestration
+│   ├── services/
+│   │   ├── cache.py
+│   │   ├── links.py
+│   │   ├── redirect.py
+│   │   └── validation.py        # SSRF checks + TRUSTED_PROXY_IPS extraction
+│   └── views/
+│       ├── api.py               # Link CRUD, stats, AI suggest DRF views
+│       ├── health.py            # /health/, /health/live/, /health/ready/
+│       ├── helpers.py
+│       ├── pages.py             # HTMX-free web views & JSON stats
+│       ├── qr.py                # Login-required QR generator & PNG streamer
+│       └── redirect.py
+├── accounts/
+│   ├── adapters.py              # TrimrrAccountAdapter
+│   ├── admin.py
+│   ├── authentication.py        # APIKeyAuthentication
+│   ├── models.py                # APIKey (SHA-256), PasswordResetToken
+│   ├── serializers.py
+│   ├── services.py              # Account lifecycle, token hashing, session/JWT cleanup
+│   ├── signals.py               # Provisions Free Subscription on User creation
+│   └── views.py                 # Auth, profile, password reset, API key endpoints
+├── analytics/
+│   ├── models.py                # ClickEvent
+│   ├── serializers.py
+│   └── services.py              # Click aggregation & 60s cached home summary
+├── payments/
+│   ├── models.py                # Subscription, PaymentTransaction
+│   ├── services.py              # Razorpay orders, callbacks, HMAC webhooks
+│   ├── urls.py
+│   └── views.py
+├── templates/                   # Base shell, partials, dashboard, analytics, settings, auth
+├── static/
+├── tests/                       # Automated pytest suite (unit, DB, AI eval, API, pages)
+└── docs/                        # Architecture, ERD, API contracts, security, reviews, runbook
 ```
 
-## 4. Features
-- **Low-Latency Redirection Engine**: Optimized URL resolution checking Redis cache before querying PostgreSQL with sub-second execution.
-- **Asynchronous Click Telemetry**: Offloads user agent parsing, IP detection, and referrer extraction to Celery workers to keep redirects non-blocking.
-- **Self-Healing Graceful Fallbacks**: Dynamic startup probing that automatically switches to local memory caching and synchronous execution if Redis is unavailable.
-- **RESTful API Surface**: Endpoints for link creation, alias customization, expiration setting, status toggling, and granular click metrics.
-- **Dynamic QR Code Synthesis**: In-memory generation and delivery of PNG QR codes for any shortened link without disk persistence overhead.
-- **Security & Safety Guardrails**: Built-in validation blocking localhost loops, reserved system routes, and malicious URI schemes.
-- **Dual-Mode Authentication**: Token-based JWT authentication for API integrations alongside session-based Google OAuth / email authentication for web portals.
-- **Razorpay Subscription Gateway**: Automated order creation, client-side checkout integration, and server-side HMAC signature verification for Pro tier upgrades.
-- **Interactive Analytics Visualizations**: Aggregated daily click histories, device breakdowns, browser distributions, and top referrers.
+---
 
-## 5. Database Design
-- **ShortenedLink** (`core.models.ShortenedLink`)
-  - `owner`: ForeignKey(`settings.AUTH_USER_MODEL`, on_delete=CASCADE, null=True, blank=True, related_name='links')
-  - `original_url`: URLField(max_length=10000)
-  - `short_code`: CharField(max_length=20, unique=True, db_index=True)
-  - `custom_alias`: CharField(max_length=50, unique=True, null=True, blank=True, db_index=True)
-  - `title`: CharField(max_length=255, blank=True)
-  - `created_at`: DateTimeField(default=timezone.now)
-  - `updated_at`: DateTimeField(auto_now=True)
-  - `expires_at`: DateTimeField(null=True, blank=True)
-  - `is_active`: BooleanField(default=True)
-  - Index: `models.Index(fields=['short_code', 'is_active'])`
+## 4. Key Routes & API Surface
 
-- **ClickEvent** (`analytics.models.ClickEvent`)
-  - `link`: ForeignKey(`ShortenedLink`, on_delete=CASCADE, related_name='clicks')
-  - `timestamp`: DateTimeField(auto_now_add=True)
-  - `ip_address`: GenericIPAddressField(null=True, blank=True)
-  - `user_agent`: TextField(null=True, blank=True)
-  - `device`: CharField(max_length=50, null=True, blank=True)
-  - `browser`: CharField(max_length=50, null=True, blank=True)
-  - `referrer`: URLField(max_length=2048, null=True, blank=True)
-  - `country`: CharField(max_length=100, null=True, blank=True)
-  - `city`: CharField(max_length=100, null=True, blank=True)
+Web & operational routes:
+- `GET /`, `POST /` — Public landing page and guest link shortener
+- `GET /home/stats/` — Cached public summary (`60s` TTL, `AllowAny`)
+- `GET /dashboard/`, `GET /dashboard/links/`, `GET /dashboard/settings/`, `GET /analytics/<identifier>/` — Authenticated web portal (Session)
+- `GET /dashboard/stats/` — Live JSON dashboard summary (Session)
+- `GET /qr/`, `GET /qr-image/` — QR generator page & PNG bytes (`auth required: yes (Session)`)
+- `GET /pricing/`, `GET /contact/`, `GET /privacy/`, `GET /terms/` — Public pages
+- `GET /health/`, `GET /health/live/`, `GET /health/ready/` — Health probes (`200 OK` / `503`)
+- `GET /<short_code>/` — Redirect resolver (`302` active, `410` expired, `404` missing)
 
-- **Subscription** (`payments.models.Subscription`)
-  - `user`: OneToOneField(`settings.AUTH_USER_MODEL`, on_delete=CASCADE, related_name='subscription')
-  - `plan`: CharField(max_length=20, choices=[('free', 'Free'), ('pro', 'Pro')], default='free')
-  - `razorpay_customer_id`: CharField(max_length=255, null=True, blank=True)
-  - `is_active`: BooleanField(default=True)
-  - `current_period_start`: DateTimeField(default=timezone.now)
-  - `current_period_end`: DateTimeField(null=True, blank=True)
+REST & billing APIs (full schemas in [docs/api/API_CONTRACTS.md](docs/api/API_CONTRACTS.md)):
+- `POST /api/auth/register/`, `POST /api/auth/login/`, `POST /api/auth/token/refresh/`, `POST /api/auth/logout/`
+- `GET/PUT/PATCH/DELETE /api/auth/profile/`, `POST /api/auth/forgot-password/`, `POST /api/auth/reset-password/`
+- `GET/POST /api/auth/keys/`, `DELETE /api/auth/keys/<int:key_id>/`
+- `GET/POST /api/links/`, `GET/PATCH/DELETE /api/links/<str:identifier>/`, `GET /api/links/<str:identifier>/stats/`
+- `POST /api/links/ai-suggest/` — AI slug and title suggestions
+- `POST /payments/checkout/`, `POST /payments/callback/`, `POST /payments/webhook/`
 
-- **PaymentTransaction** (`payments.models.PaymentTransaction`)
-  - `user`: ForeignKey(`settings.AUTH_USER_MODEL`, on_delete=CASCADE, related_name='transactions')
-  - `razorpay_order_id`: CharField(max_length=255, unique=True)
-  - `razorpay_payment_id`: CharField(max_length=255, null=True, blank=True)
-  - `razorpay_signature`: CharField(max_length=512, null=True, blank=True)
-  - `amount`: DecimalField(max_digits=10, decimal_places=2)
-  - `status`: CharField(max_length=50, default='created')
-  - `created_at`: DateTimeField(auto_now_add=True)
+---
 
-## 6. API Endpoints
-- POST /api/auth/register/ — Register new user account via API — auth required: no
-- POST /api/auth/login/ — Obtain JWT Access & Refresh token pair — auth required: no
-- POST /api/auth/token/refresh/ — Refresh an expired JWT access token — auth required: no
-- GET, PUT /api/auth/profile/ — Retrieve and update user profile details — auth required: yes (JWT)
-- POST /api/auth/forgot-password/ — Request password reset email dispatch — auth required: no
-- POST /api/auth/reset-password/ — Submit new password with reset token — auth required: no
-- GET /api/links/ — List all shortened links owned by authenticated user — auth required: yes (JWT)
-- POST /api/links/ — Create a new shortened link with optional custom alias — auth required: yes (JWT)
-- GET /api/links/<short_code>/ — Retrieve details for a specific shortened link — auth required: yes (JWT)
-- PATCH /api/links/<short_code>/ — Toggle active status of a shortened link — auth required: yes (JWT)
-- DELETE /api/links/<short_code>/ — Delete a shortened link and clear cache — auth required: yes (JWT)
-- GET /api/links/<short_code>/stats/ — Get aggregated click analytics and timeline — auth required: yes (JWT)
-- POST /payments/checkout/ — Create Razorpay order for Pro subscription — auth required: yes (Session)
-- POST /payments/callback/ — Verify Razorpay signature and activate subscription — auth required: yes (Session)
-- GET / — Landing page and instant guest URL shortener — auth required: no
-- GET /dashboard/ — User analytics dashboard and quick stats — auth required: yes (Session)
-- GET /dashboard/links/ — Paginated links management table — auth required: yes (Session)
-- GET /dashboard/settings/ — User account settings and API token controls — auth required: yes (Session)
-- GET /dashboard/stats/ — JSON overview statistics for dashboard charts — auth required: yes (Session)
-- GET /analytics/<short_code>/ — Detailed single-link analytics view — auth required: yes (Session)
-- POST /delete-link/<pk>/ — Delete link from web dashboard — auth required: yes (Session)
-- GET /pricing/ — SaaS pricing tier comparison page — auth required: no
-- GET /qr/ — Standalone interactive QR code tool — auth required: no
-- GET /qr-image/ — Direct stream of generated PNG QR image — auth required: no
-- GET /privacy/ — Privacy policy document — auth required: no
-- GET /terms/ — Terms of service document — auth required: no
-- GET /contact/ — Contact support form — auth required: no
-- GET /<short_code>/ — High-speed redirection resolver — auth required: no
+## 5. Authentication Summary
 
-## 7. Authentication
-Trimrr implements a dual-layer authentication architecture tailored for both human users and headless API consumers:
-1. **JSON Web Token (JWT) Authentication**:
-   - Used for all `/api/*` endpoints.
-   - Built on `rest_framework_simplejwt`.
-   - Access tokens have a 60-minute lifetime, and refresh tokens have a 7-day lifetime with automatic token rotation and blacklisting enabled upon rotation.
-2. **Session Authentication & Social Auth**:
-   - Used for web dashboard views (`/dashboard/*`).
-   - Integrated with `django-allauth` for Google OAuth 2.0 Single Sign-On and username/email credential flows.
-   - Includes custom `TrimrrAccountAdapter` for smooth signups and redirection handling.
+1. **Session & Google OAuth 2.0**: Web routes under `/dashboard/*` and `/qr/*` authenticate with Django sessions. Social login is configured with `SOCIALACCOUNT_LOGIN_ON_GET = False` so OAuth flows initiate via CSRF-protected POST forms.
+2. **JWT (`rest_framework_simplejwt`)**: Access tokens expire in **30 minutes**; refresh tokens last **7 days** with rotation and blacklisting (`ROTATE_REFRESH_TOKENS = True`, `BLACKLIST_AFTER_ROTATION = True`).
+3. **API Keys (`X-API-Key`)**: Prefix-indexed `APIKey` tokens are stored exclusively as SHA-256 hashes and are restricted by `DenyAPIKeyAuthentication` from accessing profile deletion, key creation/revocation, billing, or AI endpoints.
 
-## 8. Key Engineering Decisions
-- **Two-Tier Redis Caching Strategy with 24-Hour TTL**:
-  - *Problem*: High-volume redirect requests querying PostgreSQL on every hit cause connection exhaustion and high latency.
-  - *Implementation*: Implemented `safe_cache_get` and `safe_cache_set` in `core/views/redirect.py`. On request, Redis is checked first; on a cache miss, the target URL is queried from DB using `.only('original_url', 'custom_alias', 'expires_at')` and cached for 86,400 seconds (24 hours).
-  - *Rationale*: Delivers sub-millisecond response times for redirect traffic while bypassing relational database overhead.
-- **Asynchronous Click Telemetry with Celery**:
-  - *Problem*: Synchronously parsing HTTP headers, performing GeoIP lookups, and writing `ClickEvent` records on every redirect degrades redirect performance.
-  - *Implementation*: `LinkRedirectView` dispatches `log_click.delay(short_code, ip, ua, ref)` to background Celery workers. If the message broker is unreachable, it automatically falls back to safe execution without crashing the redirection.
-  - *Rationale*: Eliminates write latency from the critical redirect path, guaranteeing 99.9th percentile redirect speed.
-- **Bounded Collision-Resistant Short Code Generation**:
-  - *Problem*: Naive random short code generators with infinite while-loops risk deadlock or thread stalls under high table volumes.
-  - *Implementation*: `ShortenedLink.generate_code()` uses Python's `secrets.choice` across alphanumeric characters with a bounded retry limit (10 attempts). If collisions persist, it automatically increments the code length.
-  - *Rationale*: Prevents unbounded CPU spin while ensuring cryptographically secure entropy.
-- **Strict URL Safety & Redirect Loop Prevention**:
-  - *Problem*: URL shorteners are common targets for redirect loops, localhost port scanning, and abuse.
-  - *Implementation*: `validate_url_safety()` in `core/views/helpers.py` verifies URI scheme compliance, rejects private IP ranges and `localhost`, and prevents self-referencing redirect loops.
-  - *Rationale*: Protects infrastructure and end users from malicious exploitation.
+---
 
-## 9. Environment Variables
-- `SECRET_KEY`: Cryptographic signing key for Django sessions and token validation.
-- `DEBUG`: Boolean flag controlling verbose error output (`True` for local dev, `False` for production).
-- `ALLOWED_HOSTS`: Comma-delimited list of hostnames allowed to serve the application.
-- `SECURE_SSL_REDIRECT`: Boolean flag to enforce HTTPS redirection in production environments.
-- `DATABASE_URL`: Full connection URI for PostgreSQL database.
-- `DB_NAME`: Database name (used when `DATABASE_URL` is omitted).
-- `DB_USER`: Database user.
-- `DB_PASSWORD`: Database user password.
-- `DB_HOST`: Database host address (e.g., `localhost` or remote cloud host).
-- `DB_PORT`: Database port (default: `5432`).
-- `REDIS_URL`: Redis connection URI used for both Django caching and Celery broker.
-- `EMAIL_HOST`: SMTP server host address (e.g., `smtp.gmail.com`).
-- `EMAIL_PORT`: SMTP port (default: `587`).
-- `EMAIL_USE_TLS`: Boolean flag enabling TLS on SMTP connections.
-- `EMAIL_HOST_USER`: SMTP authentication username/email.
-- `EMAIL_HOST_PASSWORD`: SMTP authentication application password.
-- `DEFAULT_FROM_EMAIL`: Default sender header for transactional emails.
-- `RAZORPAY_KEY_ID`: Razorpay public key identifier for payment checkouts.
-- `RAZORPAY_KEY_SECRET`: Razorpay private secret key for signature verification.
+## 6. Local Development & Testing (Windows `skyler` + PostgreSQL 17)
 
-## 10. Local Setup Instructions
-Follow these steps to run Trimrr locally:
+`trimrrsite.settings_local` and `trimrrsite.settings_test` isolate local PostgreSQL 17 (`127.0.0.1:5432`) from remote `.env` `DATABASE_URL` values.
 
-1. **Clone the repository**:
-   ```bash
-   git clone https://github.com/PranayaKD/trimrr.git
-   cd trimrr
-   ```
+```powershell
+# Apply local database migrations (app_trimrr_dev)
+C:\Users\dashp\skyler\Scripts\python.exe manage.py migrate --settings=trimrrsite.settings_local
 
-2. **Create and activate a virtual environment**:
-   ```bash
-   python -m venv venv
-   # On Windows:
-   .\venv\Scripts\activate
-   # On macOS/Linux:
-   source venv/bin/activate
-   ```
+# Run system checks
+C:\Users\dashp\skyler\Scripts\python.exe manage.py check --settings=trimrrsite.settings_local
 
-3. **Install dependencies**:
-   ```bash
-   pip install -r requirements.txt
-   ```
+# Run the full pytest test suite against PostgreSQL 17 (app_trimrr_test)
+C:\Users\dashp\skyler\Scripts\python.exe -m pytest -c pytest.ini tests -v --tb=short
 
-4. **Set up the `.env` file**:
-   ```bash
-   cp .env.example .env
-   ```
-   Populate your `.env` with your database and API credentials. (If Redis is not running, the application will automatically fall back to local memory caching).
+# Start local development server
+C:\Users\dashp\skyler\Scripts\python.exe manage.py runserver 127.0.0.1:8000 --settings=trimrrsite.settings_local
+```
 
-5. **Run database migrations**:
-   ```bash
-   python manage.py migrate
-   ```
+Container deployment and CI commands are documented in [docs/deployment/DEPLOYMENT_GUIDE.md](docs/deployment/DEPLOYMENT_GUIDE.md).
 
-6. **Create an administrator superuser**:
-   ```bash
-   python manage.py createsuperuser
-   ```
+---
 
-7. **Start Celery worker (Optional for background async processing)**:
-   ```bash
-   celery -A trimrrsite worker -l info
-   ```
+## 7. Project Documentation Index
 
-8. **Start the development server**:
-   ```bash
-   python manage.py runserver
-   ```
-   Access the platform at `http://127.0.0.1:8000/`.
+- Architecture & Data Flow: [ARCHITECTURE.md](docs/architecture/ARCHITECTURE.md), [DATA_FLOW.md](docs/architecture/DATA_FLOW.md), [DEPLOYMENT_ARCH.md](docs/architecture/DEPLOYMENT_ARCH.md)
+- Database & Migrations: [ERD.md](docs/database/ERD.md), [SCHEMA_SPEC.md](docs/database/SCHEMA_SPEC.md), [MIGRATION_STRATEGY.md](docs/database/MIGRATION_STRATEGY.md)
+- API Contracts & ADRs: [API_CONTRACTS.md](docs/api/API_CONTRACTS.md), [ADR-001](docs/decisions/ADR-001-stack-and-boundaries.md), [ADR-002](docs/decisions/ADR-002-postgresql-only-and-isolation.md), [ADR-003](docs/decisions/ADR-003-htmx-removal-alpine-animejs-fetch.md), [ADR-004](docs/decisions/ADR-004-gemini-llmclient-and-fallback.md)
+- Testing & AI Evaluation: [TEST_PLAN.md](docs/testing/TEST_PLAN.md), [TEST_REPORT.md](docs/testing/TEST_REPORT.md), [AI_EVAL_REPORT.md](docs/testing/AI_EVAL_REPORT.md), [VERIFICATION.md](docs/testing/VERIFICATION.md)
+- Security & Independent Review: [THREAT_MODEL.md](docs/security/THREAT_MODEL.md), [SECURITY_REVIEW.md](docs/security/SECURITY_REVIEW.md), [CODE_REVIEW.md](docs/review/CODE_REVIEW.md)
+- Deployment, Operations & Resume: [DEPLOYMENT_GUIDE.md](docs/deployment/DEPLOYMENT_GUIDE.md), [RUNBOOK.md](docs/deployment/RUNBOOK.md), [KNOWN_LIMITATIONS.md](docs/deployment/KNOWN_LIMITATIONS.md), [RESUME_AND_INTERVIEW.md](docs/resume/RESUME_AND_INTERVIEW.md)

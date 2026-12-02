@@ -1,8 +1,10 @@
-from django.db import models
-from django.conf import settings
-from django.utils import timezone
-import string
 import secrets
+import string
+
+from django.conf import settings
+from django.db import models
+from django.db.models.functions import Now
+from django.utils import timezone
 
 
 class ShortenedLink(models.Model):
@@ -28,7 +30,16 @@ class ShortenedLink(models.Model):
         ordering = ['-created_at']
         indexes = [
             # Speed up the redirect lookup — the hottest query in the app.
-            models.Index(fields=['short_code', 'is_active']),
+            models.Index(fields=['short_code', 'is_active'], name='core_shorte_short_c_0d5b68_idx'),
+            models.Index(fields=['custom_alias', 'is_active'], name='idx_core_link_alias_active'),
+            models.Index(fields=['owner', 'is_active', '-created_at'], name='idx_core_link_owner_act_crt'),
+            models.Index(fields=['owner', 'created_at'], name='idx_core_link_owner_created'),
+        ]
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(custom_alias__isnull=True) | ~models.Q(custom_alias=''),
+                name='chk_shortlink_custom_alias_nonempty',
+            ),
         ]
 
     def __str__(self):
@@ -36,11 +47,123 @@ class ShortenedLink(models.Model):
 
     @staticmethod
     def generate_code(length=6):
-        """Generate a unique random short code."""
+        """Generate a unique random code that does not collide with short codes or custom aliases."""
         chars = string.ascii_letters + string.digits
         for _ in range(10):  # Bounded retries instead of infinite while-loop.
             code = ''.join(secrets.choice(chars) for _ in range(length))
-            if not ShortenedLink.objects.filter(short_code=code).exists():
+            if not ShortenedLink.objects.filter(
+                models.Q(short_code=code) | models.Q(custom_alias=code)
+            ).exists():
                 return code
         # Extremely unlikely fallback: increase length.
         return ShortenedLink.generate_code(length=length + 1)
+
+
+class MonthlyLinkUsage(models.Model):
+    """Immutable per-user UTC calendar month link creation counter."""
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name='monthly_link_usage',
+    )
+    utc_month = models.DateField()
+    created_count = models.IntegerField(default=0)
+    updated_at = models.DateTimeField(auto_now=True, db_default=Now())
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=['user', 'utc_month'],
+                name='uq_core_monthlylinkusage_user_month',
+            ),
+            models.CheckConstraint(
+                condition=models.Q(utc_month__day=1),
+                name='chk_monthlylinkusage_day_1',
+            ),
+            models.CheckConstraint(
+                condition=models.Q(created_count__gte=0),
+                name='chk_monthlylinkusage_count_nonneg',
+            ),
+        ]
+
+    def __str__(self):
+        return f"MonthlyLinkUsage(user_id={self.user_id}, month={self.utc_month}, count={self.created_count})"
+
+
+class AIUsageLog(models.Model):
+    """Non-PII telemetry and UTC daily quota log for AI slug/title suggestions."""
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='ai_usage_logs',
+    )
+    utc_date = models.DateField()
+    model = models.CharField(max_length=100, default='pending')
+    prompt_tokens = models.IntegerField(default=0)
+    output_tokens = models.IntegerField(default=0)
+    total_tokens = models.IntegerField(default=0)
+    latency_ms = models.IntegerField(default=0)
+    fallback_used = models.BooleanField(default=False)
+    status = models.CharField(max_length=20, default='pending')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        indexes = [
+            models.Index(fields=['user', 'utc_date'], name='idx_aiusage_user_utcdate'),
+            models.Index(fields=['utc_date', 'status'], name='idx_aiusage_utcdate_status'),
+        ]
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(prompt_tokens__gte=0),
+                name='chk_aiusage_prompt_tokens_nonneg',
+            ),
+            models.CheckConstraint(
+                condition=models.Q(output_tokens__gte=0),
+                name='chk_aiusage_output_tokens_nonneg',
+            ),
+            models.CheckConstraint(
+                condition=models.Q(total_tokens__gte=0),
+                name='chk_aiusage_total_tokens_nonneg',
+            ),
+            models.CheckConstraint(
+                condition=models.Q(latency_ms__gte=0),
+                name='chk_aiusage_latency_ms_nonneg',
+            ),
+            models.CheckConstraint(
+                condition=models.Q(status__in=['pending', 'success', 'fallback', 'failed']),
+                name='chk_aiusage_status',
+            ),
+        ]
+
+    def __str__(self):
+        return f"AIUsageLog(user_id={self.user_id}, date={self.utc_date}, status={self.status})"
+
+
+class Campaign(models.Model):
+    """Marketing campaign with reusable UTM defaults owned by an authenticated user."""
+
+    owner = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name='campaigns',
+    )
+    name = models.CharField(max_length=120)
+    utm_source = models.CharField(max_length=100, blank=True, default='')
+    utm_medium = models.CharField(max_length=100, blank=True, default='')
+    utm_campaign = models.CharField(max_length=100, blank=True, default='')
+    utm_term = models.CharField(max_length=100, blank=True, default='')
+    utm_content = models.CharField(max_length=100, blank=True, default='')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at']
+        indexes = [
+            models.Index(fields=['owner', '-created_at'], name='idx_campaign_owner_created'),
+        ]
+
+    def __str__(self):
+        return f"Campaign({self.name}, owner_id={self.owner_id})"

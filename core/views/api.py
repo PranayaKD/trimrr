@@ -1,139 +1,150 @@
-"""
-core/views/api.py
-REST API views — completely separate from the template rendering layer.
-"""
-from django.db import IntegrityError, models
-from django.db.models import Count
-from django.db.models.functions import TruncDate
-from django.shortcuts import get_object_or_404
+"""REST API views for owned link CRUD, pagination, and analytics stats."""
+from django.db.models import Count, Q
 
 from rest_framework import status
+from rest_framework.exceptions import ValidationError
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from analytics.models import ClickEvent
-from analytics.serializers import ClickSerializer
+from analytics.services import get_link_analytics
+from core.ai.service import suggest_link_metadata
 from core.models import ShortenedLink
-from core.serializers import LinkSerializer
-from core.views.helpers import (
-    safe_cache_delete,
-    validate_url_safety,
-    validate_alias,
+from core.serializers import (
+    AISuggestRequestSerializer,
+    LinkCreateSerializer,
+    LinkPagination,
+    LinkSerializer,
+    LinkUpdateSerializer,
 )
+from core.services.links import (
+    create_authenticated_link,
+    delete_owned_link,
+    get_owned_link,
+    update_owned_link,
+)
+
+_ALLOWED_SORTS = frozenset({'-created_at', 'created_at', '-total_clicks', 'total_clicks'})
 
 
 class LinkListCreateAPIView(APIView):
+    """List paginated user-owned links or create a new quota-checked link."""
+
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
-        links = (
-            ShortenedLink.objects
-            .filter(owner=request.user)
-            .order_by('-created_at')
-        )
-        serializer = LinkSerializer(links, many=True, context={'request': request})
-        return Response(serializer.data)
+        links = ShortenedLink.objects.filter(owner=request.user)
 
-    def post(self, request):
-        serializer = LinkSerializer(data=request.data, context={'request': request})
-        if not serializer.is_valid():
-            return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
-
-        original_url = request.data.get('original_url', '')
-        custom_alias = request.data.get('custom_alias', '').strip() or None
-
-        # ── Validation ──────────────────────────────────────────
-        is_safe, safety_error = validate_url_safety(original_url)
-        if not is_safe:
-            return Response({'error': safety_error}, status=status.HTTP_400_BAD_REQUEST)
-
-        is_valid_alias, alias_error = validate_alias(custom_alias)
-        if not is_valid_alias:
-            return Response({'error': alias_error}, status=status.HTTP_400_BAD_REQUEST)
-
-        if custom_alias:
-            alias_taken = ShortenedLink.objects.filter(
-                models.Q(short_code=custom_alias) | models.Q(custom_alias=custom_alias)
-            ).exists()
-            if alias_taken:
-                return Response(
-                    {'error': 'Alias already taken.'},
-                    status=status.HTTP_400_BAD_REQUEST,
-                )
-
-        short_code = ShortenedLink.generate_code()
-
-        try:
-            serializer.save(owner=request.user, short_code=short_code)
-        except IntegrityError:
-            return Response(
-                {'error': 'A collision occurred. Please try again.'},
-                status=status.HTTP_409_CONFLICT,
+        query = request.query_params.get('q', '').strip()
+        if query:
+            links = links.filter(
+                Q(original_url__icontains=query)
+                | Q(short_code__icontains=query)
+                | Q(custom_alias__icontains=query)
+                | Q(title__icontains=query)
             )
 
-        return Response(serializer.data, status=status.HTTP_201_CREATED)
+        raw_active = request.query_params.get('is_active')
+        if raw_active is not None and raw_active.strip() != '':
+            normalized_active = raw_active.strip().lower()
+            if normalized_active == 'true':
+                links = links.filter(is_active=True)
+            elif normalized_active == 'false':
+                links = links.filter(is_active=False)
+            else:
+                raise ValidationError({'is_active': ["Must be 'true' or 'false'."]})
+
+        sort = (request.query_params.get('sort') or '-created_at').strip()
+        if sort not in _ALLOWED_SORTS:
+            raise ValidationError(
+                {
+                    'sort': [
+                        "Invalid sort value. Allowed values: -created_at, created_at, -total_clicks, total_clicks."
+                    ]
+                }
+            )
+
+        links = links.annotate(total_clicks=Count('clicks')).order_by(sort, '-id')
+
+        paginator = LinkPagination()
+        page = paginator.paginate_queryset(links, request, view=self)
+        serializer = LinkSerializer(page, many=True, context={'request': request})
+        return paginator.get_paginated_response(serializer.data)
+
+    def post(self, request):
+        serializer = LinkCreateSerializer(data=request.data, context={'request': request})
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
+
+        link = create_authenticated_link(
+            user=request.user,
+            original_url=data['original_url'],
+            custom_alias=data.get('custom_alias'),
+            title=data.get('title', ''),
+            expires_at=data.get('expires_at'),
+            request=request,
+        )
+        # Newly created links have zero clicks; avoid an extra COUNT query during serialization.
+        link.total_clicks = 0
+        output = LinkSerializer(link, context={'request': request})
+        return Response(output.data, status=status.HTTP_201_CREATED)
 
 
 class LinkDetailAPIView(APIView):
+    """Retrieve, partially update, or delete an owned link by short_code or custom_alias."""
+
     permission_classes = [IsAuthenticated]
 
-    @staticmethod
-    def _get_link(identifier, user):
-        return get_object_or_404(
-            ShortenedLink,
-            models.Q(short_code=identifier) | models.Q(custom_alias=identifier),
-            owner=user,
-        )
-
     def get(self, request, short_code):
-        link = self._get_link(short_code, request.user)
+        link = get_owned_link(short_code, request.user)
         serializer = LinkSerializer(link, context={'request': request})
-        return Response(serializer.data)
+        return Response(serializer.data, status=status.HTTP_200_OK)
 
     def patch(self, request, short_code):
-        link = self._get_link(short_code, request.user)
-        link.is_active = not link.is_active
-        link.save(update_fields=['is_active'])
+        link = get_owned_link(short_code, request.user)
+        serializer = LinkUpdateSerializer(
+            data=request.data,
+            partial=True,
+            context={'request': request},
+        )
+        serializer.is_valid(raise_exception=True)
 
-        # Invalidate cache
-        safe_cache_delete(f"link:{short_code}")
-        if link.custom_alias:
-            safe_cache_delete(f"link:{link.custom_alias}")
-
-        return Response({'is_active': link.is_active})
+        updated_link = update_owned_link(link, serializer.validated_data, request=request)
+        output = LinkSerializer(updated_link, context={'request': request})
+        return Response(output.data, status=status.HTTP_200_OK)
 
     def delete(self, request, short_code):
-        link = self._get_link(short_code, request.user)
-        safe_cache_delete(f"link:{short_code}")
-        if link.custom_alias:
-            safe_cache_delete(f"link:{link.custom_alias}")
-        link.delete()
+        link = get_owned_link(short_code, request.user)
+        delete_owned_link(link)
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 
 class LinkStatsAPIView(APIView):
+    """Return owner-scoped click analytics for a short_code or custom_alias."""
+
     permission_classes = [IsAuthenticated]
 
     def get(self, request, short_code):
-        link = get_object_or_404(
-            ShortenedLink,
-            models.Q(short_code=short_code) | models.Q(custom_alias=short_code),
-            owner=request.user,
+        link = get_owned_link(short_code, request.user)
+        return Response(get_link_analytics(link), status=status.HTTP_200_OK)
+
+
+class AISuggestAPIView(APIView):
+    """Generate schema-validated AI alias, title, and category suggestions."""
+
+    permission_classes = [IsAuthenticated]
+    throttle_scope = 'ai_suggest'
+
+    def post(self, request):
+        serializer = AISuggestRequestSerializer(
+            data=request.data,
+            context={'request': request},
         )
-
-        clicks_per_day = (
-            ClickEvent.objects.filter(link=link)
-            .annotate(date=TruncDate('timestamp'))
-            .values('date')
-            .annotate(count=Count('id'))
-            .order_by('date')
+        serializer.is_valid(raise_exception=True)
+        result = suggest_link_metadata(
+            request.user,
+            serializer.validated_data['url'],
+            hint=serializer.validated_data.get('hint', ''),
+            request=request,
         )
-
-        recent_clicks = link.clicks.all().order_by('-timestamp')[:10]
-
-        return Response({
-            'total_clicks': link.clicks.count(),
-            'clicks_per_day': list(clicks_per_day),
-            'recent_clicks': ClickSerializer(recent_clicks, many=True).data,
-        })
+        return Response(result, status=status.HTTP_200_OK)

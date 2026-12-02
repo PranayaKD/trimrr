@@ -5,17 +5,17 @@
     <meta charset="utf-8"/>
     <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
     <title>{% block title %}Trimrr — Shorten Your Links, Grow Your Brand{% endblock %}</title>
-    <meta name="description" content="{% block meta_description %}Trimrr is a free, fast URL shortener with real-time analytics, custom aliases, QR code generation, and click tracking. Shorten links, track clicks, and grow your brand.{% endblock %}">
+    <meta name="description" content="{% block meta_description %}Trimrr is a fast URL shortener with real-time analytics, custom aliases, QR code generation, and click tracking. Shorten links, track clicks, and grow your brand.{% endblock %}">
     <meta name="keywords" content="url shortener, link shortener, short url, custom short links, link analytics, click tracking, QR code generator, shorten links free, branded links, link management, trimrr, url tracker, short link creator, analytics dashboard">
     <meta name="author" content="Pranay">
     <meta name="robots" content="index, follow">
     <meta property="og:title" content="Trimrr — Shorten Your Links, Grow Your Brand">
-    <meta property="og:description" content="Free URL shortener with real-time analytics, custom aliases, and QR code generation.">
+    <meta property="og:description" content="URL shortener with real-time analytics, custom aliases, and QR code generation.">
     <meta property="og:type" content="website">
     <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
-    <!-- Core Scripts -->
-    <script defer src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js"></script>
-    <script src="https://unpkg.com/htmx.org@1.9.12"></script>
+    <!-- Core Scripts (Anime.js before Alpine so Alpine init hooks can invoke window.anime safely) -->
+    <script defer src="https://cdn.jsdelivr.net/npm/animejs@3.2.2/lib/anime.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.8/dist/cdn.min.js"></script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"/>
     <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
     <script id="tailwind-config">
@@ -55,19 +55,19 @@
                         "outline-variant": "#c2c6d6",
                         "error-container": "#ffdad6",
                         "primary-fixed-dim": "#adc6ff",
-                        "primary": "#0058be",
+                        "primary": "#4F46E5",
                         "on-secondary-fixed-variant": "#3f465c",
-                        "surface-variant": "#e0e3e5",
+                        "surface-variant": "#e5e7eb",
                         "error": "#ba1a1a",
                         "on-secondary": "#ffffff",
                         "secondary": "#565e74",
                         "on-error-container": "#93000a",
                         "surface-container-lowest": "#ffffff",
-                        "surface-tint": "#005ac2",
-                        "surface": "#f7f9fb",
+                        "surface-tint": "#4F46E5",
+                        "surface": "#F9FAFB",
                         "secondary-fixed": "#dae2fd",
-                        "background": "#f7f9fb",
-                        "primary-container": "#2170e4",
+                        "background": "#F9FAFB",
+                        "primary-container": "#4338CA",
                         "on-primary-fixed-variant": "#004395",
                         "on-tertiary-fixed-variant": "#723600",
                         "on-background": "#191c1e"
@@ -89,17 +89,24 @@
     </script>
     <style>
         body { font-family: 'Inter', sans-serif; scroll-behavior: smooth; }
+        [x-cloak] { display: none !important; }
         .material-symbols-outlined { font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24; }
-        .bg-gradient-primary { background: linear-gradient(135deg, #0058be 0%, #2170e4 100%); }
+        .bg-gradient-primary { background-color: #4F46E5; }
         .text-clamp-hero { font-size: clamp(2.25rem, 5vw, 3.5rem); line-height: 1.1; }
-        
-        /* Buttery Smooth Interactions */
+
         *, *::before, *::after { transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.2s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.2s ease, opacity 0.2s ease; }
-        
-        /* Hardware Acceleration for Modals/Sidebars */
+
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after {
+                animation-duration: 0.01ms !important;
+                animation-iteration-count: 1 !important;
+                transition-duration: 0.01ms !important;
+                scroll-behavior: auto !important;
+            }
+        }
+
         .fixed, .sticky { backface-visibility: hidden; will-change: transform; -webkit-font-smoothing: antialiased; }
-        
-        /* Custom Scrollbar for Premium Feel */
+
         ::-webkit-scrollbar { width: 8px; }
         ::-webkit-scrollbar-track { background: transparent; }
         ::-webkit-scrollbar-thumb { background: rgba(0, 88, 190, 0.1); border-radius: 10px; }
@@ -108,7 +115,6 @@
     {% block extra_head %}{% endblock %}
 </head>
 <body class="bg-surface text-on-surface antialiased">
-    <!-- TopNavBar -->
     <!-- TopNavBar -->
     <nav x-data="{ mobileOpen: false }" class="fixed top-0 w-full z-50 bg-white/80 dark:bg-slate-900/80 backdrop-blur-md shadow-sm border-b border-outline-variant/10">
         <div class="flex items-center justify-between px-6 py-4 max-w-7xl mx-auto">
@@ -120,7 +126,7 @@
                     <a class="text-slate-600 dark:text-slate-400 hover:text-blue-500 transition-colors font-['Inter'] tracking-tight" href="{% url 'pricing' %}">Pricing</a>
                 </div>
             </div>
-            
+
             <div class="flex items-center gap-4">
                 <!-- Desktop Buttons -->
                 <div class="hidden md:flex items-center gap-4">
@@ -137,15 +143,16 @@
                 </div>
 
                 <!-- Mobile Hamburger Button -->
-                <button @click="mobileOpen = !mobileOpen" class="md:hidden p-2 text-on-surface-variant hover:bg-surface-container rounded-lg transition-colors">
+                <button type="button" @click="mobileOpen = !mobileOpen" aria-label="Toggle navigation menu" class="md:hidden p-2 text-on-surface-variant hover:bg-surface-container rounded-lg transition-colors">
                     <span class="material-symbols-outlined" x-show="!mobileOpen">menu</span>
-                    <span class="material-symbols-outlined" x-show="mobileOpen">close</span>
+                    <span class="material-symbols-outlined" x-show="mobileOpen" x-cloak>close</span>
                 </button>
             </div>
         </div>
 
         <!-- Mobile Menu Overlay -->
-        <div x-show="mobileOpen" 
+        <div x-show="mobileOpen"
+             x-cloak
              x-transition:enter="transition ease-out duration-200"
              x-transition:enter-start="opacity-0 -translate-y-4"
              x-transition:enter-end="opacity-100 translate-y-0"
@@ -154,14 +161,14 @@
              x-transition:leave-end="opacity-0 -translate-y-4"
              class="md:hidden bg-white dark:bg-slate-900 border-t border-outline-variant/10 px-6 py-8 space-y-6 shadow-2xl"
              @click.away="mobileOpen = false">
-            
+
             <div class="flex flex-col gap-4">
                 <a @click="mobileOpen = false" class="text-lg font-bold text-on-surface" href="{% url 'home' %}">Home</a>
                 <a @click="mobileOpen = false" class="text-lg font-bold text-on-surface" href="{% url 'home' %}#features">Features</a>
                 <a @click="mobileOpen = false" class="text-lg font-bold text-on-surface" href="{% url 'pricing' %}">Pricing</a>
-                
+
                 <hr class="border-outline-variant/10 my-2">
-                
+
                 {% if user.is_authenticated %}
                     <a @click="mobileOpen = false" href="{% url 'dashboard' %}" class="flex items-center gap-3 text-lg font-bold text-primary">
                         <span class="material-symbols-outlined">dashboard</span> Dashboard
@@ -179,23 +186,18 @@
     </nav>
 
     <main class="pt-24 min-h-screen relative">
-        <!-- Messages Display -->
-        {% if messages %}
-        <div id="toast-container" class="fixed top-24 right-6 z-[100] flex flex-col gap-2">
-            {% for message in messages %}
-            <div class="toast-msg px-6 py-4 rounded-xl shadow-2xl backdrop-blur-md border border-white/20 flex items-center gap-3 {% if message.tags == 'success' %}bg-primary text-on-primary{% else %}bg-error text-on-error{% endif %}" style="animation: slideIn 0.4s ease-out, fadeOut 0.5s ease-in 2.5s forwards;">
-                <span class="material-symbols-outlined">{% if message.tags == 'success' %}check_circle{% else %}error_outline{% endif %}</span>
-                <span class="text-sm font-semibold tracking-tight">{{ message }}</span>
-            </div>
-            {% endfor %}
+        <!-- Toast Container (shared by Django flash messages and window.trimrr.showToast) -->
+        <div id="toast-container" class="fixed top-24 right-6 z-[100] flex flex-col gap-2" aria-live="polite">
+            {% if messages %}
+                {% for message in messages %}
+                <div class="toast-msg ssr-toast px-6 py-4 rounded-xl shadow-2xl backdrop-blur-md border border-white/20 flex items-center gap-3 {% if 'success' in message.tags %}bg-primary text-on-primary{% else %}bg-error text-on-error{% endif %}">
+                    <span class="material-symbols-outlined">{% if 'success' in message.tags %}check_circle{% else %}error_outline{% endif %}</span>
+                    <span class="text-sm font-semibold tracking-tight">{{ message }}</span>
+                </div>
+                {% endfor %}
+            {% endif %}
         </div>
-        <style>
-            @keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
-            @keyframes fadeOut { from { opacity: 1; transform: translateY(0); } to { opacity: 0; transform: translateY(-10px); } }
-        </style>
-        <script>setTimeout(() => { const c = document.getElementById('toast-container'); if(c) c.remove(); }, 3000);</script>
-        {% endif %}
-        
+
         {% block content %}{% endblock %}
     </main>
 
@@ -204,7 +206,7 @@
         <div class="flex flex-col items-center py-16 px-6 gap-12 text-center max-w-7xl mx-auto">
             <div class="space-y-4">
                 <span class="text-lg font-bold text-white block">Trimrr</span>
-                <p class="text-slate-400 max-w-xs">Precision link management for the modern digital architect.</p>
+                <p class="text-slate-400 max-w-xs">Fast link management, analytics, and QR codes.</p>
             </div>
             <div class="flex flex-wrap gap-6 md:gap-8 border-t border-slate-800 pt-8 w-full justify-center">
                 <a class="hover:text-white transition-colors" href="{% url 'pricing' %}">Pricing</a>
@@ -220,6 +222,262 @@
         </div>
     </footer>
 
+    <script>
+        (function () {
+            function prefersReducedMotion() {
+                return Boolean(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+            }
+
+            function getCsrfToken() {
+                const cookies = document.cookie ? document.cookie.split(';') : [];
+                for (let i = 0; i < cookies.length; i += 1) {
+                    const entry = cookies[i].trim();
+                    if (entry.startsWith('csrftoken=')) {
+                        return decodeURIComponent(entry.slice('csrftoken='.length));
+                    }
+                }
+                const hiddenToken = document.querySelector('input[name="csrfmiddlewaretoken"]');
+                return hiddenToken ? hiddenToken.value : '';
+            }
+
+            async function apiFetch(url, options) {
+                const opts = options ? Object.assign({}, options) : {};
+                const method = (opts.method || 'GET').toUpperCase();
+                const headers = Object.assign({ Accept: 'application/json' }, opts.headers || {});
+
+                if (opts.body && !(opts.body instanceof FormData) && !headers['Content-Type']) {
+                    headers['Content-Type'] = 'application/json';
+                }
+
+                if (!['GET', 'HEAD', 'OPTIONS', 'TRACE'].includes(method)) {
+                    const csrfToken = getCsrfToken();
+                    if (csrfToken && !headers['X-CSRFToken']) {
+                        headers['X-CSRFToken'] = csrfToken;
+                    }
+                }
+
+                return fetch(
+                    url,
+                    Object.assign({ credentials: 'same-origin' }, opts, { method: method, headers: headers })
+                );
+            }
+
+            function extractErrorMessage(payload, fallback) {
+                const defaultMessage = fallback || 'Request failed. Please try again.';
+                if (!payload || typeof payload !== 'object') {
+                    return defaultMessage;
+                }
+                if (payload.error && typeof payload.error === 'object') {
+                    if (payload.error.message) {
+                        return String(payload.error.message);
+                    }
+                    const details = payload.error.details;
+                    if (details && typeof details === 'object') {
+                        const firstKey = Object.keys(details)[0];
+                        if (firstKey) {
+                            const val = details[firstKey];
+                            if (Array.isArray(val) && val.length > 0) {
+                                return String(val[0]);
+                            }
+                            if (typeof val === 'string') {
+                                return val;
+                            }
+                        }
+                    }
+                }
+                if (payload.detail) {
+                    return String(payload.detail);
+                }
+                if (payload.message) {
+                    return String(payload.message);
+                }
+                return defaultMessage;
+            }
+
+            function ensureToastContainer() {
+                let container = document.getElementById('toast-container');
+                if (!container) {
+                    container = document.createElement('div');
+                    container.id = 'toast-container';
+                    container.className = 'fixed top-24 right-6 z-[100] flex flex-col gap-2';
+                    container.setAttribute('aria-live', 'polite');
+                    document.body.appendChild(container);
+                }
+                return container;
+            }
+
+            function showToast(message, isError) {
+                const container = ensureToastContainer();
+                const toast = document.createElement('div');
+                toast.className = 'toast-msg px-6 py-4 rounded-xl shadow-2xl backdrop-blur-md border border-white/20 flex items-center gap-3 '
+                    + (isError ? 'bg-error text-on-error' : 'bg-primary text-on-primary');
+
+                const icon = document.createElement('span');
+                icon.className = 'material-symbols-outlined';
+                icon.textContent = isError ? 'error_outline' : 'check_circle';
+
+                const label = document.createElement('span');
+                label.className = 'text-sm font-semibold tracking-tight';
+                label.textContent = String(message || '');
+
+                toast.appendChild(icon);
+                toast.appendChild(label);
+                container.appendChild(toast);
+
+                if (!prefersReducedMotion() && typeof window.anime === 'function') {
+                    window.anime({
+                        targets: toast,
+                        translateX: [24, 0],
+                        opacity: [0, 1],
+                        duration: 240,
+                        easing: 'easeOutQuad',
+                    });
+                }
+
+                window.setTimeout(function () {
+                    if (!prefersReducedMotion() && typeof window.anime === 'function') {
+                        window.anime({
+                            targets: toast,
+                            opacity: [1, 0],
+                            translateY: [0, -8],
+                            duration: 200,
+                            easing: 'easeInQuad',
+                            complete: function () {
+                                toast.remove();
+                            },
+                        });
+                    } else {
+                        toast.remove();
+                    }
+                }, 3000);
+            }
+
+            function fallbackCopyText(text) {
+                const textarea = document.createElement('textarea');
+                textarea.value = text;
+                textarea.setAttribute('readonly', '');
+                textarea.style.position = 'fixed';
+                textarea.style.opacity = '0';
+                document.body.appendChild(textarea);
+                textarea.select();
+                let copied = false;
+                try {
+                    copied = document.execCommand('copy');
+                } catch (err) {
+                    copied = false;
+                }
+                textarea.remove();
+                return copied;
+            }
+
+            async function copyFromDataset(el) {
+                const text = el && el.dataset ? (el.dataset.copyUrl || '') : '';
+                if (!text) {
+                    showToast('Nothing to copy.', true);
+                    return false;
+                }
+
+                try {
+                    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+                        await navigator.clipboard.writeText(text);
+                        showToast('Short URL copied to clipboard!', false);
+                        return true;
+                    }
+                } catch (err) {
+                    // Fall back to execCommand when clipboard permission is restricted on local HTTP origins.
+                }
+
+                const copied = fallbackCopyText(text);
+                if (copied) {
+                    showToast('Short URL copied to clipboard!', false);
+                } else {
+                    showToast('Unable to copy link.', true);
+                }
+                return copied;
+            }
+
+            function animateCards(selector) {
+                if (prefersReducedMotion() || typeof window.anime !== 'function') {
+                    return;
+                }
+                const targets = typeof selector === 'string'
+                    ? document.querySelectorAll(selector)
+                    : selector;
+                if (!targets || (targets.length !== undefined && targets.length === 0)) {
+                    return;
+                }
+                window.anime({
+                    targets: targets,
+                    translateY: [6, 0],
+                    opacity: [0.9, 1],
+                    delay: window.anime.stagger(40),
+                    duration: 320,
+                    easing: 'easeOutQuad',
+                });
+            }
+
+            function formatUtcTimestamp(isoString) {
+                if (!isoString) {
+                    return '--';
+                }
+                const dt = new Date(isoString);
+                if (Number.isNaN(dt.getTime())) {
+                    return String(isoString);
+                }
+                return dt.toLocaleString('en-US', {
+                    month: 'short',
+                    day: '2-digit',
+                    year: 'numeric',
+                    hour: '2-digit',
+                    minute: '2-digit',
+                    hour12: false,
+                    timeZone: 'UTC',
+                }) + ' UTC';
+            }
+
+            function formatRelativeTime(isoString) {
+                if (!isoString) {
+                    return 'No activity yet';
+                }
+                const dt = new Date(isoString);
+                if (Number.isNaN(dt.getTime())) {
+                    return String(isoString);
+                }
+                const diffSeconds = Math.max(0, Math.floor((Date.now() - dt.getTime()) / 1000));
+                if (diffSeconds < 60) {
+                    return 'Just now';
+                }
+                const diffMinutes = Math.floor(diffSeconds / 60);
+                if (diffMinutes < 60) {
+                    return diffMinutes + (diffMinutes === 1 ? ' minute ago' : ' minutes ago');
+                }
+                const diffHours = Math.floor(diffMinutes / 60);
+                if (diffHours < 24) {
+                    return diffHours + (diffHours === 1 ? ' hour ago' : ' hours ago');
+                }
+                const diffDays = Math.floor(diffHours / 24);
+                return diffDays + (diffDays === 1 ? ' day ago' : ' days ago');
+            }
+
+            window.trimrr = {
+                prefersReducedMotion: prefersReducedMotion,
+                getCsrfToken: getCsrfToken,
+                apiFetch: apiFetch,
+                extractErrorMessage: extractErrorMessage,
+                showToast: showToast,
+                copyFromDataset: copyFromDataset,
+                animateCards: animateCards,
+                formatUtcTimestamp: formatUtcTimestamp,
+                formatRelativeTime: formatRelativeTime,
+            };
+
+            document.querySelectorAll('#toast-container .ssr-toast').forEach(function (node) {
+                window.setTimeout(function () {
+                    node.remove();
+                }, 3200);
+            });
+        })();
+    </script>
     {% block extra_body %}{% endblock %}
 </body>
 </html>

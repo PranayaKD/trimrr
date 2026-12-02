@@ -13,20 +13,17 @@
 <main class="min-h-screen pt-32 pb-20 px-6 bg-surface">
     <div class="max-w-4xl mx-auto">
         <!-- Header -->
-        <header class="text-center mb-16 space-y-4">
-            <div class="inline-flex items-center gap-2 px-3 py-1 bg-primary/5 text-primary rounded-full text-[10px] font-bold tracking-widest uppercase">
-                <span>Precision Assets 🔗</span>
-            </div>
-            <h1 class="text-4xl md:text-5xl font-black tracking-tighter text-on-surface">Dynamic QR Generator</h1>
-            <p class="text-on-surface-variant max-w-xl mx-auto text-lg font-medium leading-relaxed">
-                Transform any digital destination into high-fidelity physical interaction points. Optimized for scanning and editorial layout.
+        <header class="mb-10 space-y-2">
+            <h1 class="text-3xl md:text-4xl font-bold tracking-tight text-on-surface">QR Code Generator</h1>
+            <p class="text-on-surface-variant max-w-xl text-sm md:text-base">
+                Generate and download a PNG QR code for any public URL.
             </p>
         </header>
 
         <!-- Generator Interface -->
         <div class="grid md:grid-cols-2 gap-8 items-stretch">
             <!-- Input Form -->
-            <div class="bg-surface-container-lowest p-8 md:p-10 rounded-3xl shadow-xl shadow-slate-900/5 border border-outline-variant/10 flex flex-col justify-center">
+            <div class="bg-white p-6 md:p-8 rounded-xl shadow-sm border border-slate-200 flex flex-col justify-center">
                 <form id="qr-form" class="space-y-8" onsubmit="event.preventDefault(); updatePreview();">
                     <div class="space-y-3">
                         <label class="block text-[11px] font-bold uppercase tracking-widest text-on-surface-variant" for="target-url">
@@ -78,13 +75,6 @@
                     </div>
                 </div>
             </div>
-        </div>
-        
-        <!-- Trust Indicators -->
-        <div class="mt-20 flex flex-wrap justify-center gap-12 opacity-30 grayscale pointer-events-none">
-            <div class="flex items-center gap-2 font-black text-xs uppercase tracking-tighter">High Fidelity</div>
-            <div class="flex items-center gap-2 font-black text-xs uppercase tracking-tighter">Vector Precision</div>
-            <div class="flex items-center gap-2 font-black text-xs uppercase tracking-tighter">0% Scan Failure</div>
         </div>
     </div>
 </main>

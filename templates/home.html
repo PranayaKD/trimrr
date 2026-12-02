@@ -1,194 +1,395 @@
 {% extends 'base.html' %}
 
 {% block content %}
-<!-- Hero Section -->
-<section class="max-w-7xl mx-auto px-6 py-12 md:py-24 grid md:grid-cols-2 gap-12 items-center">
-    <div class="space-y-8">
-        <div class="inline-flex items-center gap-2 px-3 py-1 bg-secondary-container text-on-secondary-container rounded-full text-xs font-bold tracking-widest uppercase">
-            <span>Fast. Simple. Powerful. 🔗</span>
-        </div>
-        <h1 class="text-clamp-hero font-extrabold tracking-tight text-on-surface hero-reveal">
-            Shorten Your Links, <span class="text-primary">Grow Your Brand</span>
+<!-- Hero Section (Dub.co / Trimrr Direct Minimal) -->
+<section class="bg-white border-b border-slate-200">
+    <div class="max-w-3xl mx-auto px-4 sm:px-6 pt-14 pb-16 text-center">
+        <h1 class="text-3xl sm:text-5xl font-semibold tracking-tight text-slate-900">
+            Shorten any link in one click
         </h1>
-        <p class="text-lg md:text-xl text-on-surface-variant max-w-lg leading-relaxed font-medium hero-reveal hero-reveal-delay-1">
-            Paste your long URL and get a short, trackable link in seconds. Powerful analytics and custom domains at your fingertips.
+        <p class="mt-4 text-base sm:text-lg text-slate-600 max-w-xl mx-auto">
+            Fast, reliable link shortening with click analytics and PNG QR codes.
         </p>
-        
-        <div class="space-y-6 hero-reveal hero-reveal-delay-2">
-            <form action="{% url 'home' %}" method="POST" class="bg-surface-container-lowest shadow-2xl rounded-2xl border border-outline-variant/40 overflow-hidden" onsubmit="this.querySelector('button[type=submit]').disabled = true; this.querySelector('button[type=submit]').classList.add('opacity-50', 'cursor-not-allowed'); this.querySelector('button[type=submit]').innerHTML = 'Shortening...';">
+
+        <!-- Tabbed URL Shortener + Public QR Generator -->
+        <div class="mt-8 text-left" x-data="{ activeTab: 'shorten', qrUrl: '', ...homeShortener() }">
+            <div class="inline-flex rounded-xl bg-[#F9FAFB] p-1 border border-slate-200 text-sm font-medium mb-3">
+                <button type="button" @click="activeTab = 'shorten'"
+                        :class="activeTab === 'shorten' ? 'bg-white text-slate-900 border border-slate-200' : 'text-slate-600 hover:text-slate-900'"
+                        class="px-4 py-1.5 rounded-lg inline-flex items-center gap-1.5 transition-colors">
+                    <span class="material-symbols-outlined text-base">link</span>
+                    Shorten link
+                </button>
+                <button type="button" @click="activeTab = 'qr'"
+                        :class="activeTab === 'qr' ? 'bg-white text-slate-900 border border-slate-200' : 'text-slate-600 hover:text-slate-900'"
+                        class="px-4 py-1.5 rounded-lg inline-flex items-center gap-1.5 transition-colors">
+                    <span class="material-symbols-outlined text-base">qr_code_2</span>
+                    Generate QR
+                </button>
+            </div>
+
+            <!-- Tab 1: Shorten Link -->
+            <form x-show="activeTab === 'shorten'" action="{% url 'home' %}" method="POST"
+                  class="bg-white rounded-xl border border-slate-200 p-2 sm:flex sm:items-center sm:gap-2"
+                  @submit="submitting = true">
                 {% csrf_token %}
-                <div class="flex flex-col sm:flex-row p-2 gap-2">
-                    <input name="url" class="flex-1 bg-transparent border-none focus:ring-0 px-4 py-4 text-on-surface font-medium" placeholder="Paste your long URL here..." type="url" required />
-                    <button type="submit" class="bg-gradient-primary text-white px-10 py-4 rounded-xl font-black text-base flex items-center justify-center gap-2 hover:opacity-95 transition-all shadow-lg shadow-blue-500/20 active:scale-95">
-                        Shorten <span class="material-symbols-outlined text-base">arrow_forward</span>
-                    </button>
-                </div>
-                <!-- Optional Alias Field -->
-                <div class="px-6 pb-4 border-t border-outline-variant/5 pt-3 bg-surface-container-low/30">
-                    <div class="flex items-center gap-2 text-[10px] font-bold uppercase tracking-widest text-on-surface-variant mb-2">
-                        <span class="material-symbols-outlined text-xs">edit</span>
-                        Custom Alias (Optional)
-                    </div>
-                    <div class="flex items-center bg-surface-container-lowest rounded-lg ring-1 ring-outline-variant/20 px-3 py-1 focus-within:ring-primary/40 focus-within:ring-2 transition-all">
-                        <span class="text-xs font-bold text-outline">{{ request.get_host }}/</span>
-                        <input name="alias" type="text" class="bg-transparent border-none focus:ring-0 text-xs font-bold py-2 w-full text-on-surface" placeholder="e.g. summer-sale-2024">
-                    </div>
-                </div>
+                <input name="url" x-model="urlInput" type="url" required
+                       class="w-full sm:flex-1 h-12 px-4 text-base text-slate-900 placeholder:text-slate-400 bg-transparent border-none focus:ring-0"
+                       placeholder="https://example.com/your-long-url">
+                <button type="submit"
+                        :disabled="submitting"
+                        :class="submitting ? 'opacity-60 cursor-not-allowed' : 'hover:bg-[#4338CA]'"
+                        class="mt-2 sm:mt-0 w-full sm:w-auto min-h-[48px] px-6 rounded-xl bg-[#4F46E5] text-white font-medium text-base transition-colors shrink-0">
+                    <span x-text="submitting ? 'Shortening...' : 'Shorten'">Shorten</span>
+                </button>
             </form>
-            
-            {% if short_url %}
-            <!-- Result Preview Card -->
-            <div class="animate-in fade-in slide-in-from-top-4 duration-500 flex flex-col sm:flex-row items-center justify-between p-6 bg-primary/5 rounded-2xl border-2 border-primary/20 shadow-xl shadow-primary/5 gap-4">
-                <div class="flex items-center gap-4">
-                    <div class="w-12 h-12 bg-primary/10 rounded-xl flex items-center justify-center text-primary">
-                        <span class="material-symbols-outlined text-2xl" style="font-variation-settings: 'FILL' 1;">link</span>
-                    </div>
-                    <div class="flex flex-col">
-                        <span class="text-[10px] font-bold uppercase tracking-widest text-primary/60 mb-1">Your shortened link</span>
-                        <a href="{{ short_url }}" target="_blank" class="text-xl font-black text-primary tracking-tight hover:underline" id="shortened-url">{{ short_url|cut:"http://"|cut:"https://" }}</a>
-                    </div>
+
+            <!-- Tab 2: Public QR Generator (works logged-out & logged-in) -->
+            <form x-show="activeTab === 'qr'" x-cloak action="{% url 'qr_generator' %}" method="GET"
+                  class="bg-white rounded-xl border border-slate-200 p-2 sm:flex sm:items-center sm:gap-2">
+                <input name="url" x-model="qrUrl" type="url" required
+                       class="w-full sm:flex-1 h-12 px-4 text-base text-slate-900 placeholder:text-slate-400 bg-transparent border-none focus:ring-0"
+                       placeholder="https://example.com/page-for-qr">
+                <button type="submit"
+                        class="mt-2 sm:mt-0 w-full sm:w-auto min-h-[48px] px-6 rounded-xl bg-[#4F46E5] hover:bg-[#4338CA] text-white font-medium text-base transition-colors shrink-0">
+                    Generate QR
+                </button>
+            </form>
+
+            <div class="mt-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-slate-500 px-1">
+                <span>No signup needed for basic links or QR codes. Free forever.</span>
+                {% if user.is_authenticated %}
+                <button type="button"
+                        @click="suggestAliases()"
+                        :disabled="aiLoading"
+                        class="inline-flex items-center gap-1 font-medium text-[#4F46E5] hover:underline disabled:opacity-50 self-start sm:self-auto">
+                    <span class="material-symbols-outlined text-sm">auto_awesome</span>
+                    <span x-text="aiLoading ? 'Thinking...' : 'AI Suggest Alias'">AI Suggest Alias</span>
+                </button>
+                {% endif %}
+            </div>
+
+            {% if user.is_authenticated %}
+            <div x-show="activeTab === 'shorten'" class="mt-3 grid sm:grid-cols-2 gap-2">
+                <div class="flex items-center rounded-xl border border-slate-200 bg-[#F9FAFB] px-3 h-11">
+                    <span class="text-xs font-mono text-slate-400 mr-1">{{ request.get_host }}/</span>
+                    <input name="alias" x-model="aliasInput" type="text"
+                           class="w-full bg-transparent border-none focus:ring-0 text-sm text-slate-900 p-0"
+                           placeholder="custom-alias (optional)">
                 </div>
-                <div class="flex items-center gap-2 w-full sm:w-auto">
-                    <a href="{{ short_url }}" target="_blank" class="flex-1 sm:flex-none bg-slate-900 text-white px-5 py-3 rounded-xl font-bold text-sm shadow-lg hover:bg-slate-800 transition-all flex items-center justify-center gap-2 active:scale-95">
-                        <span class="material-symbols-outlined text-lg">open_in_new</span>
-                        Visit
-                    </a>
-                    <button class="flex-1 sm:flex-none bg-primary text-white px-5 py-3 rounded-xl font-bold text-sm shadow-lg shadow-primary/20 hover:bg-primary-container transition-all flex items-center justify-center gap-2 active:scale-95" onclick="copyToClipboard('{{ short_url }}')">
-                        <span class="material-symbols-outlined text-lg">content_copy</span>
-                        Copy
+                <input type="text" x-model="aiHint" maxlength="200"
+                       class="w-full rounded-xl border border-slate-200 bg-[#F9FAFB] px-3 h-11 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#4F46E5] focus:ring-0"
+                       placeholder="Optional AI hint (e.g. product launch)">
+                <input type="hidden" name="title" x-model="titleInput">
+            </div>
+            <p x-show="aiError" x-cloak class="mt-2 text-xs font-medium text-red-600" x-text="aiError"></p>
+            <div x-show="aiSuggestions.length > 0" x-cloak class="mt-2 flex flex-wrap items-center gap-1.5">
+                <span class="text-xs font-medium text-slate-500 mr-1">Suggestions:</span>
+                <template x-for="slug in aiSuggestions" :key="slug">
+                    <button type="button"
+                            @click="applySuggestion(slug)"
+                            class="px-2.5 py-1 rounded-full border border-indigo-200 bg-indigo-50 hover:bg-[#4F46E5] text-[#4F46E5] hover:text-white text-xs font-mono font-medium transition-colors">
+                        <span x-text="slug"></span>
                     </button>
+                </template>
+            </div>
+            {% endif %}
+
+            <!-- Result Card -->
+            {% if short_url %}
+            <div class="mt-6 bg-white rounded-xl border border-slate-200 p-5 space-y-4">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div class="min-w-0">
+                        <a href="{{ short_url }}" target="_blank" rel="noopener noreferrer"
+                           id="shortened-url"
+                           class="text-xl font-bold text-slate-900 hover:text-[#4F46E5] truncate block">
+                            {{ short_url|cut:"http://"|cut:"https://" }}
+                        </a>
+                        <p class="text-sm text-slate-500 truncate mt-0.5">{{ original_url|default:short_url }}</p>
+                    </div>
+                    <div class="flex items-center gap-2 shrink-0">
+                        <button type="button"
+                                data-copy-url="{{ short_url }}"
+                                @click="window.trimrr.copyFromDataset($el)"
+                                class="h-11 px-4 rounded-xl bg-[#4F46E5] hover:bg-[#4338CA] text-white text-sm font-medium transition-colors">
+                            Copy
+                        </button>
+                        <a href="{% url 'qr_generator' %}?url={{ short_url|urlencode }}"
+                           class="h-11 px-3.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-sm font-medium inline-flex items-center gap-1.5">
+                            <span class="material-symbols-outlined text-base">qr_code_2</span>
+                            QR
+                        </a>
+                    </div>
                 </div>
+                {% if not user.is_authenticated %}
+                <div class="rounded-xl bg-[#F9FAFB] border border-slate-200 px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <span class="text-sm text-slate-700">Want to see who clicks? Create a free account.</span>
+                    <a href="{% url 'account_signup' %}"
+                       class="px-4 py-2 rounded-xl bg-[#4F46E5] hover:bg-[#4338CA] text-white text-sm font-medium text-center transition-colors">
+                        Sign up
+                    </a>
+                </div>
+                {% endif %}
             </div>
             {% endif %}
         </div>
 
-        <div class="flex items-center gap-4 pt-4">
-            <div class="flex -space-x-3">
-                <img alt="User" class="h-10 w-10 rounded-full border-2 border-surface" src="https://lh3.googleusercontent.com/aida-public/AB6AXuC5iHZRFv7g6fLDDdbQEUv89pXaUGRp-FE1n6Op0eL0AMTBR2Ny16iW7sJ3pZy3rX1niPO721NEFatVrJQr76L-4dn1yf40RBY3LBEfC3UJ_amWDWrEgMcPRyrGJppa2LZI0eNhKbbxu1wpFXdCNH9NMieUgQjUeGD332BzlyBRGeLng5z-4bF6LoF2lCqfZnyAAuyM72H_iLKu1vMOBI7whQMv2sQEZPTre0xEVbUB0hEjtVhTgIPQDkVc1RFbHgK_xe3OWOJJcsg"/>
-                <img alt="User" class="h-10 w-10 rounded-full border-2 border-surface" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDVTGY1HIyoFoBLlbbTUiWaesnJXWgDB5CYEBpHCLkQYHni-jci7XupCHCQnQSPBP7H8AYZuWZOz-gQQSJeBPqYWq0TV28tcGqtSv5SuvHXNjRsLmufXhhkNnYhIPzFaOLVLzSeGU32It5GFXv7EwtDe_N8-J9IRjgmigq_Z6XtAo6XHmyfPrMB2pwY-cy2Iw_qMohGdAaL9Mlg11ICDehS3Xc4y9t8vtnjUXXLvpGymKYryPug7JEOo_vGFTMJ4RumjHIBuWe5rD8"/>
-                <img alt="User" class="h-10 w-10 rounded-full border-2 border-surface" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDr4KUI4qzE-JlxAmiK7weNUTcg_8dbUsK7leBQiC6Kn5l-cQgNYstAoM30bkhxccBBZb8Ogm6WM9Xp_c28kfh2rLphnyaGpGFEKBcwPwie79ALxZB_Te25LAlJBaNepfNGclq5UpoyctYiZRRhGgEr3SzdBTCgg8dErrBybgdi7crrFcvwmkRtU23gS1RCf2L1DaKzkx9enB2Kmem3KBypTQAv6ZaCAM4oDjGyz4MefiM71d01wSdnboQiZ27JZrrSslF0wP1Gbdo"/>
+        <!-- 3 Short Feature Items -->
+        <div class="mt-14 grid sm:grid-cols-3 gap-5 text-left">
+            <div class="rounded-xl border border-slate-200 bg-[#F9FAFB] p-5">
+                <span class="material-symbols-outlined text-[#4F46E5] text-xl">bolt</span>
+                <h3 class="mt-3 text-base font-semibold text-slate-900">Fast links</h3>
+                <p class="mt-1 text-sm text-slate-600">Redis-cached redirects backed by PostgreSQL.</p>
             </div>
-            <div class="text-sm font-medium text-on-surface-variant">
-                <span class="text-on-surface font-bold">4.8 stars</span> from 1,200+ users
+            <div class="rounded-xl border border-slate-200 bg-[#F9FAFB] p-5">
+                <span class="material-symbols-outlined text-[#4F46E5] text-xl">bar_chart</span>
+                <h3 class="mt-3 text-base font-semibold text-slate-900">Click analytics</h3>
+                <p class="mt-1 text-sm text-slate-600">Track daily clicks, devices, browsers, and referrers.</p>
+            </div>
+            <div class="rounded-xl border border-slate-200 bg-[#F9FAFB] p-5">
+                <span class="material-symbols-outlined text-[#4F46E5] text-xl">qr_code_2</span>
+                <h3 class="mt-3 text-base font-semibold text-slate-900">QR codes</h3>
+                <p class="mt-1 text-sm text-slate-600">Generate and download PNG QR codes without signing in.</p>
             </div>
         </div>
     </div>
+</section>
 
-    <!-- Right Side Graphic -->
-    <div class="hidden md:block relative">
-        <div class="absolute -inset-8 bg-primary/5 rounded-[3rem] blur-3xl animate-pulse"></div>
-        <div class="relative bg-surface-container-lowest p-8 rounded-[2.5rem] shadow-2xl border border-outline-variant/20">
-            <div class="flex items-center justify-between mb-10">
-                <div class="space-y-1">
-                    <h3 class="text-xl font-black tracking-tight uppercase">Analytics Engine</h3>
-                    <p class="text-[10px] text-on-surface-variant font-bold uppercase tracking-widest">Global Interaction Pulse</p>
+<!-- Live 7-Day Click Activity + How It Works -->
+{{ daily_stats|json_script:"home-daily-stats-seed" }}
+<section class="bg-[#F9FAFB] border-b border-slate-200 py-16">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 grid md:grid-cols-2 gap-10 items-center">
+        <!-- Live Chart Card -->
+        <div class="bg-white rounded-xl border border-slate-200 p-6"
+             x-data="homeStatsPoller()"
+             x-init="start()"
+             data-total-clicks="{{ total_clicks_formatted|default:'0' }}"
+             data-active-links="{{ active_links_count|default:'0' }}"
+             data-max-clicks="{{ max_clicks|default:1 }}">
+            <div class="flex items-center justify-between mb-6">
+                <div>
+                    <h2 class="text-base font-semibold text-slate-900">7-day click activity</h2>
+                    <p class="text-xs text-slate-500">Live platform summary</p>
                 </div>
-                <div class="h-12 w-12 bg-primary/10 rounded-2xl flex items-center justify-center text-primary animate-bounce">
-                    <span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">trending_up</span>
-                </div>
+                <span class="material-symbols-outlined text-[#4F46E5]">bar_chart</span>
             </div>
-            <div class="h-56 flex items-end gap-3 mb-8">
-                {% if daily_stats %}
-                    {% for day in daily_stats %}
-                        <div class="flex-1 bg-primary-container/30 rounded-t-xl transition-all hover:bg-primary cursor-pointer relative group"
-                             style="height: {% widthratio day.count max_clicks 100 %}%; min-height: 8%;">
-                            <div class="opacity-0 group-hover:opacity-100 absolute -top-10 left-1/2 -translate-x-1/2 bg-on-surface text-white text-[10px] px-2.5 py-1.5 rounded-lg font-bold shadow-xl z-20 whitespace-nowrap">
-                                {{ day.count }} click{{ day.count|pluralize }}
+            <div class="h-40 flex items-end gap-2 mb-5">
+                <template x-if="dailyStats.length > 0">
+                    <div class="w-full h-full flex items-end gap-2">
+                        <template x-for="(day, idx) in dailyStats" :key="idx">
+                            <div class="flex-1 bg-indigo-100 hover:bg-[#4F46E5] rounded-t transition-colors cursor-pointer relative group"
+                                 :style="`height: ${Math.max(8, Math.round((day.count / Math.max(1, maxClicks)) * 100))}%`">
+                                <div class="opacity-0 group-hover:opacity-100 absolute -top-8 left-1/2 -translate-x-1/2 bg-slate-900 text-white text-[11px] px-2 py-0.5 rounded whitespace-nowrap"
+                                     x-text="`${day.count} click${day.count === 1 ? '' : 's'}`"></div>
                             </div>
-                        </div>
-                    {% endfor %}
-                {% else %}
-                    <div class="flex-1 bg-primary/5 rounded-t-xl h-[15%] animate-pulse"></div>
-                    <div class="flex-1 bg-primary/8 rounded-t-xl h-[25%] animate-pulse"></div>
-                    <div class="flex-1 bg-primary/10 rounded-t-xl h-[40%] animate-pulse"></div>
-                    <div class="flex-1 bg-primary/15 rounded-t-xl h-[60%] animate-pulse"></div>
-                    <div class="flex-1 bg-primary/10 rounded-t-xl h-[35%] animate-pulse"></div>
-                    <div class="flex-1 bg-primary/8 rounded-t-xl h-[20%] animate-pulse"></div>
-                    <div class="flex-1 bg-primary/5 rounded-t-xl h-[10%] animate-pulse"></div>
-                {% endif %}
+                        </template>
+                    </div>
+                </template>
+                <template x-if="dailyStats.length === 0">
+                    <div class="w-full h-full flex items-end gap-2">
+                        <div class="flex-1 bg-slate-100 rounded-t h-[15%]"></div>
+                        <div class="flex-1 bg-slate-100 rounded-t h-[30%]"></div>
+                        <div class="flex-1 bg-slate-100 rounded-t h-[45%]"></div>
+                        <div class="flex-1 bg-slate-100 rounded-t h-[65%]"></div>
+                        <div class="flex-1 bg-slate-100 rounded-t h-[40%]"></div>
+                        <div class="flex-1 bg-slate-100 rounded-t h-[25%]"></div>
+                        <div class="flex-1 bg-slate-100 rounded-t h-[15%]"></div>
+                    </div>
+                </template>
             </div>
-            <div class="grid grid-cols-2 gap-4" id="home-stats" hx-get="{% url 'home' %}" hx-trigger="every 10s" hx-swap="outerHTML">
-                <div class="p-5 bg-surface-container-low rounded-2xl border border-outline-variant/5">
-                    <p class="text-[9px] font-bold text-on-surface-variant uppercase tracking-widest mb-2">Total Clicks</p>
-                    <p class="text-3xl font-black text-on-surface tracking-tighter">{{ total_clicks_formatted|default:"0" }}</p>
+            {% include 'partials/home_stats.html' %}
+        </div>
+
+        <!-- How it works -->
+        <div class="space-y-6">
+            <h2 class="text-2xl font-semibold text-slate-900">How Trimrr works</h2>
+            <div class="space-y-4">
+                <div class="flex gap-3">
+                    <span class="h-7 w-7 rounded-full bg-indigo-50 text-[#4F46E5] text-xs font-semibold flex items-center justify-center shrink-0">1</span>
+                    <div>
+                        <h3 class="text-sm font-semibold text-slate-900">Paste any public URL</h3>
+                        <p class="text-sm text-slate-600">Shorten links immediately or switch to the QR tab to generate a PNG code.</p>
+                    </div>
                 </div>
-                <div class="p-5 bg-tertiary-container/10 rounded-2xl border border-tertiary-container/5">
-                    <p class="text-[9px] font-bold text-tertiary uppercase tracking-widest mb-2">Platform Pulse</p>
-                    <p class="text-3xl font-black text-tertiary tracking-tighter">{{ conversion_rate|default:"--" }}</p>
+                <div class="flex gap-3">
+                    <span class="h-7 w-7 rounded-full bg-indigo-50 text-[#4F46E5] text-xs font-semibold flex items-center justify-center shrink-0">2</span>
+                    <div>
+                        <h3 class="text-sm font-semibold text-slate-900">Share anywhere</h3>
+                        <p class="text-sm text-slate-600">Copy your short link or download the QR code for docs, slides, or campaigns.</p>
+                    </div>
+                </div>
+                <div class="flex gap-3">
+                    <span class="h-7 w-7 rounded-full bg-indigo-50 text-[#4F46E5] text-xs font-semibold flex items-center justify-center shrink-0">3</span>
+                    <div>
+                        <h3 class="text-sm font-semibold text-slate-900">Inspect real-time clicks</h3>
+                        <p class="text-sm text-slate-600">Create a free account to manage links, set expiration dates, and view analytics.</p>
+                    </div>
                 </div>
             </div>
         </div>
     </div>
 </section>
 
-<!-- Features Section -->
-<section id="features" class="bg-surface-container-low py-32">
-    <div class="max-w-7xl mx-auto px-6">
-        <div class="text-center mb-20 space-y-4">
-            <h2 class="text-4xl md:text-5xl font-black tracking-tighter">Everything you need to <span class="text-primary">scale</span></h2>
-            <p class="text-on-surface-variant max-w-2xl mx-auto text-lg font-medium">Precision tools designed for high-performance marketing and digital architecture.</p>
-        </div>
-        <div class="grid md:grid-cols-3 gap-10">
-            <!-- Feature Cards -->
-            <div class="bg-surface-container-lowest p-10 rounded-3xl shadow-sm hover:shadow-xl transition-all group border border-outline-variant/5 flex flex-col items-start h-full">
-                <div class="h-16 w-16 bg-slate-900 rounded-2xl flex items-center justify-center text-white mb-8 group-hover:scale-110 transition-transform shadow-lg">
-                    <span class="material-symbols-outlined text-2xl">bolt</span>
-                </div>
-                <h3 class="text-2xl font-black mb-4 tracking-tight">Lightning Fast</h3>
-                <p class="text-on-surface-variant leading-relaxed font-medium mb-8">Zero-latency routing ensures your audience reaches their destination instantly, anywhere in the world.</p>
-                <div class="mt-auto w-full">
-                    <a href="{% url 'home' %}" class="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-primary hover:gap-3 transition-all">
-                        Get Started
-                        <span class="material-symbols-outlined text-sm">arrow_forward</span>
-                    </a>
-                </div>
+<!-- FAQ Section -->
+<section class="bg-white border-b border-slate-200 py-16" x-data="{ openFaq: null }">
+    <div class="max-w-3xl mx-auto px-4 sm:px-6 space-y-6">
+        <h2 class="text-2xl font-semibold text-slate-900">Frequently asked questions</h2>
+        <div class="divide-y divide-slate-200 border-t border-b border-slate-200">
+            <div>
+                <button type="button" @click="openFaq = openFaq === 1 ? null : 1"
+                        class="w-full py-4 flex items-center justify-between text-left text-base font-medium text-slate-900">
+                    <span>Do I need an account to shorten a link or generate a QR code?</span>
+                    <span class="material-symbols-outlined text-slate-500 text-lg" x-text="openFaq === 1 ? 'expand_less' : 'expand_more'">expand_more</span>
+                </button>
+                <p x-show="openFaq === 1" x-cloak class="pb-4 text-sm text-slate-600">
+                    No. You can shorten links and generate downloadable PNG QR codes right from the home page without signing up.
+                </p>
             </div>
-            <div class="bg-surface-container-lowest p-10 rounded-3xl shadow-sm hover:shadow-xl transition-all group border border-outline-variant/5 flex flex-col items-start h-full">
-                <div class="h-16 w-16 bg-slate-900 rounded-2xl flex items-center justify-center text-white mb-8 group-hover:scale-110 transition-transform shadow-lg">
-                    <span class="material-symbols-outlined text-2xl">query_stats</span>
-                </div>
-                <h3 class="text-2xl font-black mb-4 tracking-tight">Intelligence Dashboard</h3>
-                <p class="text-on-surface-variant leading-relaxed font-medium mb-8">Deep dive into geography, device types, and referral sources with our editorial-grade reporting.</p>
-                <div class="mt-auto w-full">
-                    <a href="{% url 'dashboard' %}" class="w-full h-12 flex items-center justify-center bg-surface-container text-on-surface rounded-xl font-bold text-xs uppercase tracking-widest hover:bg-slate-900 hover:text-white transition-all">
-                        Explore Dashboard
-                    </a>
-                </div>
+            <div>
+                <button type="button" @click="openFaq = openFaq === 2 ? null : 2"
+                        class="w-full py-4 flex items-center justify-between text-left text-base font-medium text-slate-900">
+                    <span>What is included in the Free plan?</span>
+                    <span class="material-symbols-outlined text-slate-500 text-lg" x-text="openFaq === 2 ? 'expand_less' : 'expand_more'">expand_more</span>
+                </button>
+                <p x-show="openFaq === 2" x-cloak class="pb-4 text-sm text-slate-600">
+                    Free accounts include up to 15 shortened links per month, click analytics, custom aliases, QR codes, and REST API keys.
+                </p>
             </div>
-            <div class="bg-surface-container-lowest p-10 rounded-3xl shadow-sm hover:shadow-xl transition-all group border border-outline-variant/5 flex flex-col items-start h-full">
-                <div class="h-16 w-16 bg-slate-900 rounded-2xl flex items-center justify-center text-white mb-8 group-hover:scale-110 transition-transform shadow-lg">
-                    <span class="material-symbols-outlined text-2xl">qr_code_2</span>
-                </div>
-                <h3 class="text-2xl font-black mb-4 tracking-tight">QR Dynamics</h3>
-                <p class="text-on-surface-variant leading-relaxed font-medium mb-8">Generate dynamic QR codes that match your brand identity with customizable colors and patterns.</p>
-                <div class="mt-auto w-full">
-                    <a href="{% url 'qr_generator' %}" target="_blank" class="w-full h-12 flex items-center justify-center bg-gradient-primary text-white rounded-xl font-bold text-xs uppercase tracking-widest hover:opacity-90 transition-all shadow-lg shadow-blue-500/10">
-                        Generate QR Code
-                    </a>
-                </div>
+            <div>
+                <button type="button" @click="openFaq = openFaq === 3 ? null : 3"
+                        class="w-full py-4 flex items-center justify-between text-left text-base font-medium text-slate-900">
+                    <span>Can I use Trimrr via REST API?</span>
+                    <span class="material-symbols-outlined text-slate-500 text-lg" x-text="openFaq === 3 ? 'expand_less' : 'expand_more'">expand_more</span>
+                </button>
+                <p x-show="openFaq === 3" x-cloak class="pb-4 text-sm text-slate-600">
+                    Yes. Authenticated users can create revocable X-API-Key tokens in Settings or use JWT authentication.
+                </p>
             </div>
         </div>
     </div>
 </section>
+
+<!-- Bottom CTA -->
+<section class="bg-[#F9FAFB] py-14">
+    <div class="max-w-3xl mx-auto px-4 sm:px-6 text-center space-y-4">
+        <h2 class="text-2xl font-semibold text-slate-900">Ready to manage your links?</h2>
+        <p class="text-base text-slate-600">Create a free account to track clicks, customize aliases, and manage API keys.</p>
+        <div class="flex flex-col sm:flex-row justify-center gap-3 pt-2">
+            {% if user.is_authenticated %}
+            <a href="{% url 'my_links' %}"
+               class="min-h-[48px] px-6 rounded-xl bg-[#4F46E5] hover:bg-[#4338CA] text-white font-medium text-base inline-flex items-center justify-center">
+                Go to Links
+            </a>
+            {% else %}
+            <a href="{% url 'account_signup' %}"
+               class="min-h-[48px] px-6 rounded-xl bg-[#4F46E5] hover:bg-[#4338CA] text-white font-medium text-base inline-flex items-center justify-center">
+                Create free account
+            </a>
+            {% endif %}
+            <a href="{% url 'pricing' %}"
+               class="min-h-[48px] px-6 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-800 font-medium text-base inline-flex items-center justify-center">
+                View pricing
+            </a>
+        </div>
+    </div>
+</section>
+{% endblock %}
 
 {% block extra_body %}
 <script>
-    function copyToClipboard(text) {
-        navigator.clipboard.writeText(text).then(() => {
-            alert('Short URL copied to clipboard!');
-        });
+    function homeShortener() {
+        return {
+            urlInput: '',
+            aliasInput: '',
+            titleInput: '',
+            aiHint: '',
+            aiLoading: false,
+            aiSuggestions: [],
+            suggestedTitle: '',
+            aiError: '',
+            submitting: false,
+            async suggestAliases() {
+                this.aiError = '';
+                this.aiSuggestions = [];
+                this.suggestedTitle = '';
+                if (!this.urlInput.trim()) {
+                    this.aiError = 'Enter a destination URL first so AI can suggest relevant slugs.';
+                    return;
+                }
+                this.aiLoading = true;
+                try {
+                    const res = await window.trimrr.apiFetch('/api/links/ai-suggest/', {
+                        method: 'POST',
+                        body: JSON.stringify({ url: this.urlInput.trim(), hint: this.aiHint.trim() }),
+                    });
+                    const payload = await res.json().catch(() => ({}));
+                    if (!res.ok) {
+                        this.aiError = window.trimrr.extractErrorMessage(payload, 'Unable to generate slug suggestions.');
+                        return;
+                    }
+                    this.aiSuggestions = Array.isArray(payload.suggestions) ? payload.suggestions : [];
+                    this.suggestedTitle = typeof payload.suggested_title === 'string' ? payload.suggested_title : '';
+                    if (this.suggestedTitle && !this.titleInput.trim()) {
+                        this.titleInput = this.suggestedTitle;
+                    }
+                    if (this.aiSuggestions.length === 0) {
+                        this.aiError = 'No suggestions returned. Try adding a short hint.';
+                    }
+                } catch (err) {
+                    this.aiError = 'Network error while requesting AI suggestions.';
+                } finally {
+                    this.aiLoading = false;
+                }
+            },
+            applySuggestion(slug) {
+                if (slug) {
+                    this.aliasInput = slug;
+                }
+                if (this.suggestedTitle && !this.titleInput.trim()) {
+                    this.titleInput = this.suggestedTitle;
+                }
+            },
+        };
+    }
+
+    function homeStatsPoller() {
+        return {
+            totalClicksFormatted: '0',
+            activeLinksCount: '0',
+            maxClicks: 1,
+            dailyStats: [],
+            intervalId: null,
+            start() {
+                this.totalClicksFormatted = this.$el.dataset.totalClicks || '0';
+                this.activeLinksCount = this.$el.dataset.activeLinks || '0';
+                this.maxClicks = Number(this.$el.dataset.maxClicks || 1);
+                const seedEl = document.getElementById('home-daily-stats-seed');
+                if (seedEl) {
+                    try {
+                        const parsed = JSON.parse(seedEl.textContent);
+                        if (Array.isArray(parsed)) this.dailyStats = parsed;
+                    } catch (e) {}
+                }
+                this.intervalId = setInterval(() => {
+                    if (document.visibilityState === 'visible') {
+                        this.refresh();
+                    }
+                }, 10000);
+            },
+            async refresh() {
+                try {
+                    const res = await window.trimrr.apiFetch("{% url 'home_stats' %}");
+                    if (!res.ok) return;
+                    const data = await res.json();
+                    this.totalClicksFormatted = data.total_clicks_formatted ?? this.totalClicksFormatted;
+                    this.activeLinksCount = String(data.active_links_count ?? this.activeLinksCount);
+                    this.maxClicks = Number(data.max_clicks || 1);
+                    if (Array.isArray(data.daily_stats)) {
+                        this.dailyStats = data.daily_stats;
+                    }
+                } catch (e) {}
+            },
+        };
     }
 </script>
-<style>
-    @keyframes revealUp {
-        from { opacity: 0; transform: translateY(20px); }
-        to { opacity: 1; transform: translateY(0); }
-    }
-    
-    .hero-reveal { animation: revealUp 0.8s cubic-bezier(0.2, 1, 0.3, 1) forwards; opacity: 0; }
-    .hero-reveal-delay-1 { animation-delay: 0.1s; }
-    .hero-reveal-delay-2 { animation-delay: 0.2s; }
-    .hero-reveal-delay-3 { animation-delay: 0.3s; }
-</style>
-{% endblock %}
 {% endblock %}

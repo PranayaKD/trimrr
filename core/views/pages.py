@@ -1,299 +1,281 @@
-"""
-core/views/pages.py
-All template-rendered page views (Home, Dashboard, Analytics, etc.).
-No REST API logic lives here.
-"""
-from datetime import timedelta, date
+"""Template-rendered page views and JSON dashboard/home stats views."""
+import logging
+from urllib.parse import urlparse
 
+from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
-from django.db import IntegrityError, models
+from django.core.exceptions import ValidationError as DjangoValidationError
+from django.core.mail import EmailMessage
+from django.core.validators import validate_email
 from django.db.models import Count
-from django.db.models.functions import TruncDate
+from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils.dateparse import parse_datetime
+from django.utils.decorators import method_decorator
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.views import View
+from django_ratelimit.decorators import ratelimit
+from django_ratelimit.exceptions import Ratelimited
+from rest_framework import status
+from rest_framework.permissions import IsAuthenticated
+from rest_framework.response import Response
+from rest_framework.views import APIView
 
-from analytics.models import ClickEvent
+from accounts.services import AccountValidationError, update_user_profile
+from analytics.services import (
+    get_dashboard_summary,
+    get_home_stats_summary,
+    get_link_analytics,
+)
 from core.models import ShortenedLink
-from core.views.helpers import (
-    safe_cache_delete,
-    validate_url_safety,
-    is_self_referencing_url,
-    validate_alias,
+from core.services.links import (
+    GuestLimitError,
+    LinkConflictError,
+    LinkValidationError,
+    QuotaExceededError,
+    create_authenticated_link,
+    create_guest_link,
+    deactivate_owned_link,
+    get_owned_link,
+    get_user_quota_status,
 )
 
+logger = logging.getLogger('trimrr.pages')
 
-# ── Error Handler ───────────────────────────────────────────────────
+_ALLOWED_NEXT_PATHS = frozenset({'/', '/dashboard/', '/dashboard/links/'})
+_DASHBOARD_NEXT_PATHS = frozenset({'/dashboard/', '/dashboard/links/'})
+_CONTACT_RECIPIENTS = ['dashpranaya786@gmail.com']
+
+
+def _resolve_safe_next_url(request, allowed_paths=_ALLOWED_NEXT_PATHS):
+    """Return an allowlisted relative redirect path on the same host, or None."""
+    raw_next = (request.POST.get('next') or request.GET.get('next') or '').strip()
+    if not raw_next:
+        return None
+    if not url_has_allowed_host_and_scheme(
+        url=raw_next,
+        allowed_hosts={request.get_host()},
+        require_https=request.is_secure(),
+    ):
+        return None
+    parsed = urlparse(raw_next)
+    if parsed.scheme or parsed.netloc or not raw_next.startswith('/'):
+        return None
+    if parsed.path in allowed_paths:
+        return raw_next
+    return None
 
 
 def custom_404_view(request, exception=None):
     return render(request, '404.html', status=404)
 
 
-# ── Home ────────────────────────────────────────────────────────────
-
-
 class HomeView(View):
+    """Landing page and web link creation endpoint for guests and authenticated users."""
+
     template_name = 'home.html'
 
+    def dispatch(self, request, *args, **kwargs):
+        try:
+            return super().dispatch(request, *args, **kwargs)
+        except Ratelimited:
+            return HttpResponse('Too many requests. Please try again later.', status=429)
+
     def get(self, request):
-        context = self._get_stats_context(request)
+        return render(request, self.template_name, self._get_stats_context(request))
 
-        if (
-            request.headers.get('HX-Request')
-            and request.headers.get('HX-Target') == 'home-stats'
-        ):
-            return render(request, 'partials/home_stats.html', context)
-
-        return render(request, self.template_name, context)
-
+    @method_decorator(ratelimit(key='ip', rate='30/m', method='POST', block=True))
     def post(self, request):
-        original_url = request.POST.get('url', '').strip()
-        custom_alias = request.POST.get('alias', '').strip() or None
+        safe_next = _resolve_safe_next_url(request)
+        url_name = getattr(getattr(request, 'resolver_match', None), 'url_name', None)
+        is_create_link = url_name == 'create_link'
 
-        if not original_url:
+        original_url = request.POST.get('url')
+        if original_url is None:
+            original_url = request.POST.get('original_url', '')
+
+        if not original_url.strip():
+            if safe_next:
+                messages.error(request, 'Please enter a valid URL.')
+                return redirect(safe_next)
+            if is_create_link:
+                messages.error(request, 'Please enter a valid URL.')
+                return redirect('dashboard')
             return render(request, self.template_name, self._get_stats_context(request))
 
-        # ── Validation Pipeline ─────────────────────────────────
-        # 1. Redirect loop check
-        if is_self_referencing_url(original_url, request):
-            messages.error(request, "You cannot shorten URLs from this domain.")
-            return redirect('home')
+        custom_alias = (
+            request.POST.get('alias')
+            if 'alias' in request.POST
+            else request.POST.get('custom_alias')
+        )
+        title = request.POST.get('title', '')
+        raw_expires_at = (request.POST.get('expires_at') or '').strip()
 
-        # 2. Malicious link check
-        is_safe, safety_error = validate_url_safety(original_url)
-        if not is_safe:
-            messages.error(request, safety_error)
-            return redirect('home')
+        if request.user.is_authenticated:
+            expires_at = None
+            if raw_expires_at:
+                expires_at = parse_datetime(raw_expires_at)
+                if expires_at is None:
+                    messages.error(request, 'Invalid expiration date/time format.')
+                    return redirect(safe_next or ('dashboard' if is_create_link else 'home'))
 
-        # 3. Alias validation
-        is_valid_alias, alias_error = validate_alias(custom_alias)
-        if not is_valid_alias:
-            messages.error(request, alias_error)
-            return redirect('home')
+            try:
+                link = create_authenticated_link(
+                    user=request.user,
+                    original_url=original_url,
+                    custom_alias=custom_alias,
+                    title=title,
+                    expires_at=expires_at,
+                    request=request,
+                )
+            except (QuotaExceededError, LinkConflictError, LinkValidationError) as exc:
+                messages.error(request, str(exc))
+                return redirect(safe_next or ('dashboard' if is_create_link else 'home'))
 
-        # 4. Alias collision check (early, before hitting the DB constraint)
-        if custom_alias:
-            alias_taken = ShortenedLink.objects.filter(
-                models.Q(short_code=custom_alias) | models.Q(custom_alias=custom_alias)
-            ).exists()
-            if alias_taken:
-                messages.error(request, f"Alias '{custom_alias}' is already taken.")
-                return redirect('dashboard' if request.user.is_authenticated else 'home')
+            messages.success(request, 'Link created successfully!')
+            if safe_next and (safe_next != '/' or is_create_link):
+                return redirect(safe_next)
+            if is_create_link:
+                return redirect('dashboard')
 
-        # ── Create Link ─────────────────────────────────────────
-        short_code = ShortenedLink.generate_code()
-        owner = request.user if request.user.is_authenticated else None
+            short_path = f'/{link.custom_alias or link.short_code}/'
+            short_url = request.build_absolute_uri(short_path)
+            return render(
+                request,
+                self.template_name,
+                {
+                    'short_url': short_url,
+                    **self._get_stats_context(request),
+                },
+            )
 
         try:
-            link = ShortenedLink.objects.create(
+            link = create_guest_link(
+                request,
                 original_url=original_url,
-                short_code=short_code,
                 custom_alias=custom_alias,
-                owner=owner,
+                title=title,
+                expires_at=raw_expires_at or None,
             )
-        except IntegrityError:
-            # Race condition: alias or code was just taken.
-            messages.error(request, "A collision occurred. Please try again.")
-            return redirect('home')
+        except GuestLimitError as exc:
+            messages.error(request, str(exc))
+            return redirect('account_login')
+        except (LinkConflictError, LinkValidationError) as exc:
+            messages.error(request, str(exc))
+            return redirect(safe_next or 'home')
 
-        # Build short URL safely for prod (handles http/https automatically)
-        short_path = f"/{custom_alias or short_code}"
+        messages.success(request, 'Link created successfully!')
+        if safe_next == '/':
+            return redirect('/')
+
+        short_path = f'/{link.short_code}/'
         short_url = request.build_absolute_uri(short_path)
-
-        messages.success(request, "Link created successfully!")
-        return render(request, self.template_name, {
-            'short_url': short_url,
-            **self._get_stats_context(request),
-        })
-
-    # ── Shared context ──────────────────────────────────────────
+        return render(
+            request,
+            self.template_name,
+            {
+                'short_url': short_url,
+                **self._get_stats_context(request),
+            },
+        )
 
     @staticmethod
     def _get_stats_context(request=None):
-        """Shared context for GET and POST to keep stats fresh."""
-        total_links = ShortenedLink.objects.count()
-        total_clicks = ClickEvent.objects.count()
-
-        def format_count(n):
-            if n >= 1000:
-                return f"{n / 1000:.1f}k"
-            return str(n)
-
-        today = date.today()
-        raw_stats = dict(
-            ClickEvent.objects
-            .filter(timestamp__date__gte=today - timedelta(days=6))
-            .annotate(date=TruncDate('timestamp'))
-            .values_list('date')
-            .annotate(count=Count('id'))
-            .values_list('date', 'count')
-        )
-        daily_stats = []
-        for i in range(6, -1, -1):
-            d = today - timedelta(days=i)
-            daily_stats.append({'date': d, 'count': raw_stats.get(d, 0)})
-        max_clicks = max((d['count'] for d in daily_stats), default=1) or 1
-
+        """Return cached home statistics plus recent active links for logged-in users."""
+        summary = get_home_stats_summary()
         recent_links = []
         if request and request.user.is_authenticated:
             recent_links = (
                 ShortenedLink.objects
                 .filter(owner=request.user, is_active=True)
+                .annotate(total_clicks=Count('clicks'))
                 .order_by('-created_at')[:3]
             )
-
         return {
-            'total_links_count': total_links,
-            'total_clicks_count': total_clicks,
-            'total_clicks_formatted': format_count(total_clicks),
-            'conversion_rate': "98.2%" if total_links > 0 else "0.1%",
-            'daily_stats': daily_stats,
-            'max_clicks': max_clicks,
+            **summary,
             'recent_links': recent_links,
         }
 
 
-# ── Dashboard ───────────────────────────────────────────────────────
+class HomeStatsView(View):
+    """Public JSON endpoint serving cached home page statistics."""
+
+    def get(self, request):
+        return JsonResponse(get_home_stats_summary())
 
 
 class DashboardView(LoginRequiredMixin, View):
+    """Authenticated user dashboard with consolidated stats, plan badge, and links."""
+
     template_name = 'dashboard.html'
 
     def get(self, request):
         links = (
             ShortenedLink.objects
             .filter(owner=request.user, is_active=True)
+            .annotate(total_clicks=Count('clicks'))
             .order_by('-created_at')
         )
-        all_clicks = ClickEvent.objects.filter(link__owner=request.user)
-
-        total_clicks = all_clicks.count()
-        unique_visitors = all_clicks.values('ip_address').distinct().count()
-        last_clicked = all_clicks.order_by('-timestamp').first()
-
+        summary = get_dashboard_summary(request.user)
         context = {
+            **summary,
             'links': links,
-            'total_clicks': total_clicks,
-            'unique_visitors': unique_visitors,
-            'last_clicked': last_clicked,
-            'last_clicked_str': (
-                last_clicked.timestamp.strftime("%H:%M %p") if last_clicked else "--"
-            ),
-            'last_clicked_date': (
-                last_clicked.timestamp.strftime("%b %d") if last_clicked else ""
-            ),
-            'total_links': links.count(),
         }
-
-        if request.headers.get('HX-Request'):
-            target = request.headers.get('HX-Target')
-            if target == 'dashboard-stats':
-                return render(request, 'partials/dashboard_stats.html', context)
-            elif target == 'dashboard-links':
-                return render(request, 'partials/dashboard_links.html', context)
-
         return render(request, self.template_name, context)
 
 
-class DashboardStatsView(LoginRequiredMixin, View):
+class DashboardStatsView(APIView):
+    """JSON endpoint returning live dashboard KPIs, plan status, and UTC quotas."""
+
+    permission_classes = [IsAuthenticated]
+
     def get(self, request):
-        links = ShortenedLink.objects.filter(owner=request.user, is_active=True)
-        all_clicks = ClickEvent.objects.filter(link__owner=request.user)
-
-        total_clicks = all_clicks.count()
-        unique_visitors = all_clicks.values('ip_address').distinct().count()
-        last_clicked = all_clicks.order_by('-timestamp').first()
-
-        return render(request, 'partials/dashboard_stats.html', {
-            'total_clicks': total_clicks,
-            'unique_visitors': unique_visitors,
-            'last_clicked_str': (
-                last_clicked.timestamp.strftime("%H:%M %p") if last_clicked else "--"
-            ),
-            'last_clicked_date': (
-                last_clicked.timestamp.strftime("%b %d") if last_clicked else ""
-            ),
-            'total_links': links.count(),
-        })
-
-
-# ── Link Management ─────────────────────────────────────────────────
+        return Response(get_dashboard_summary(request.user), status=status.HTTP_200_OK)
 
 
 class ShortenedLinkDeleteView(LoginRequiredMixin, View):
+    """Deactivate an owned link and evict redirect caches without freeing quota."""
+
     def post(self, request, pk):
         link = get_object_or_404(ShortenedLink, pk=pk, owner=request.user)
-        link.is_active = False
-        link.save(update_fields=['is_active'])
-
-        # Invalidate cache safely
-        safe_cache_delete(f"link:{link.short_code}")
-        if link.custom_alias:
-            safe_cache_delete(f"link:{link.custom_alias}")
-
-        messages.success(request, "Link deactivated successfully.")
-        return redirect('dashboard')
+        deactivate_owned_link(link)
+        messages.success(request, 'Link deactivated successfully.')
+        safe_next = _resolve_safe_next_url(request, allowed_paths=_DASHBOARD_NEXT_PATHS)
+        return redirect(safe_next or 'dashboard')
 
 
 class MyLinksView(LoginRequiredMixin, View):
+    """Authenticated link management listing with annotated click counts."""
+
     template_name = 'my_links.html'
 
     def get(self, request):
         links = (
             ShortenedLink.objects
             .filter(owner=request.user, is_active=True)
+            .annotate(total_clicks=Count('clicks'))
             .order_by('-created_at')
         )
         return render(request, self.template_name, {'links': links})
 
 
-# ── Analytics ───────────────────────────────────────────────────────
-
-
 class AnalyticsView(LoginRequiredMixin, View):
+    """Owner-only per-link analytics view supporting short_code or custom_alias."""
+
     template_name = 'analytics.html'
 
     def get(self, request, short_code):
-        link = get_object_or_404(
-            ShortenedLink, short_code=short_code, owner=request.user,
-        )
-        clicks = link.clicks.all().order_by('-timestamp')
-
-        daily_stats = (
-            link.clicks
-            .annotate(date=TruncDate('timestamp'))
-            .values('date')
-            .annotate(count=Count('id'))
-            .order_by('date')
-        )
-
-        total_clicks = clicks.count()
-        unique_visitors = clicks.values('ip_address').distinct().count()
-        last_click = clicks.first()
-
+        link = get_owned_link(short_code, request.user)
+        analytics_data = get_link_analytics(link)
         context = {
+            **analytics_data,
             'link': link,
-            'clicks': clicks,
-            'daily_stats': daily_stats,
-            'total_clicks': total_clicks,
-            'unique_visitors': unique_visitors,
-            'last_click': last_click,
+            'analytics_data': analytics_data,
+            'daily_stats': analytics_data['clicks_per_day'],
+            'clicks': analytics_data['recent_clicks'],
         }
-
-        if request.headers.get('HX-Request'):
-            target = request.headers.get('HX-Target')
-            if target == 'analytics-stats':
-                return render(request, 'partials/analytics_stats.html', context)
-            elif target == 'recent-clicks-table':
-                return render(request, 'partials/analytics_recent_clicks.html', context)
-            elif target == 'analytics-chart':
-                return render(request, self.template_name, context)
-
         return render(request, self.template_name, context)
-
-
-# ── Static Pages ────────────────────────────────────────────────────
 
 
 class PricingView(View):
@@ -318,45 +300,87 @@ class TermsView(View):
 
 
 class SettingsView(LoginRequiredMixin, View):
+    """Account settings view handling CSRF-protected profile updates."""
+
     template_name = 'settings.html'
 
     def get(self, request):
-        return render(request, self.template_name)
+        return render(request, self.template_name, get_user_quota_status(request.user))
+
+    def post(self, request):
+        first_name = request.POST.get('first_name')
+        last_name = request.POST.get('last_name')
+        email = request.POST.get('email')
+
+        try:
+            update_user_profile(
+                request.user,
+                first_name=first_name,
+                last_name=last_name,
+                email=email,
+            )
+            messages.success(request, 'Profile updated successfully.')
+        except AccountValidationError as exc:
+            messages.error(request, exc.message)
+
+        return redirect('settings')
 
 
 class ContactView(View):
+    """Rate-limited contact form validating email and preventing SMTP header injection."""
+
     template_name = 'contact.html'
+
+    def dispatch(self, request, *args, **kwargs):
+        try:
+            return super().dispatch(request, *args, **kwargs)
+        except Ratelimited:
+            return HttpResponse('Too many requests. Please try again later.', status=429)
 
     def get(self, request):
         return render(request, self.template_name)
 
+    @method_decorator(ratelimit(key='ip', rate='10/m', method='POST', block=True))
     def post(self, request):
         name = request.POST.get('name', '').strip()
         email = request.POST.get('email', '').strip()
-        subject = request.POST.get('subject', 'general')
+        subject = request.POST.get('subject', 'general').strip() or 'general'
         message_body = request.POST.get('message', '').strip()
 
         if not all([name, email, message_body]):
-            messages.error(request, "Please fill in all required fields.")
+            messages.error(request, 'Please fill in all required fields.')
             return redirect('contact')
 
-        from django.core.mail import send_mail
+        if any('\r' in value or '\n' in value for value in (name, email, subject)):
+            messages.error(request, 'Invalid characters in form fields.')
+            return redirect('contact')
 
-        full_subject = f"[Trimrr Contact] {subject.title()} — from {name}"
+        try:
+            validate_email(email)
+        except DjangoValidationError:
+            messages.error(request, 'Please enter a valid email address.')
+            return redirect('contact')
+
+        full_subject = f'[Trimrr Contact] {subject.title()} — from {name}'
         full_message = (
-            f"Name: {name}\nEmail: {email}\nSubject: {subject}\n\n{message_body}"
+            f'Name: {name}\nEmail: {email}\nSubject: {subject}\n\n{message_body}'
         )
 
         try:
-            send_mail(
-                full_subject,
-                full_message,
-                email,
-                ['dashpranaya786@gmail.com'],
-                fail_silently=False,
+            email_message = EmailMessage(
+                subject=full_subject,
+                body=full_message,
+                from_email=settings.DEFAULT_FROM_EMAIL,
+                to=_CONTACT_RECIPIENTS,
+                reply_to=[email],
             )
+            email_message.send(fail_silently=False)
             messages.success(request, "Message sent successfully! We'll get back to you soon.")
-        except Exception:
-            messages.success(request, "Message received! We'll get back to you soon.")
+        except Exception as exc:
+            logger.warning('Contact form delivery failed: %s', type(exc).__name__)
+            messages.error(
+                request,
+                'Unable to send your message right now. Please try again later.',
+            )
 
         return redirect('contact')

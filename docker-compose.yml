@@ -1,0 +1,89 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_NAME:-trimrr}
+      POSTGRES_USER: ${DB_USER:-trimrr}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-trimrr_local_dev_password}
+    volumes:
+      - trimrr_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-trimrr} -d ${DB_NAME:-trimrr}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - trimrr_redis:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      DJANGO_SETTINGS_MODULE: trimrrsite.settings
+      DEBUG: "False"
+      SECRET_KEY: ${SECRET_KEY:-local-compose-only-replace-before-public-deploy-0123456789}
+      ALLOWED_HOSTS: ${ALLOWED_HOSTS:-127.0.0.1,localhost}
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-http://127.0.0.1:8000}
+      SECURE_SSL_REDIRECT: ${SECURE_SSL_REDIRECT:-False}
+      DATABASE_URL: postgres://${DB_USER:-trimrr}:${DB_PASSWORD:-trimrr_local_dev_password}@postgres:5432/${DB_NAME:-trimrr}
+      DB_SSL_REQUIRE: ${DB_SSL_REQUIRE:-False}
+      REDIS_URL: redis://redis:6379/1
+      RATELIMIT_ENABLE: "True"
+      AI_FETCH_METADATA: ${AI_FETCH_METADATA:-False}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.5-flash-lite}
+      RAZORPAY_KEY_ID: ${RAZORPAY_KEY_ID:-}
+      RAZORPAY_KEY_SECRET: ${RAZORPAY_KEY_SECRET:-}
+      RAZORPAY_WEBHOOK_SECRET: ${RAZORPAY_WEBHOOK_SECRET:-}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/live/', timeout=3)"]
+      interval: 15s
+      timeout: 5s
+      start_period: 20s
+      retries: 5
+
+  worker:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    command: ["celery", "-A", "trimrrsite", "worker", "--loglevel=info", "--concurrency=2"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      DJANGO_SETTINGS_MODULE: trimrrsite.settings
+      DEBUG: "False"
+      SECRET_KEY: ${SECRET_KEY:-local-compose-only-replace-before-public-deploy-0123456789}
+      ALLOWED_HOSTS: ${ALLOWED_HOSTS:-127.0.0.1,localhost}
+      DATABASE_URL: postgres://${DB_USER:-trimrr}:${DB_PASSWORD:-trimrr_local_dev_password}@postgres:5432/${DB_NAME:-trimrr}
+      DB_SSL_REQUIRE: ${DB_SSL_REQUIRE:-False}
+      REDIS_URL: redis://redis:6379/1
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+
+volumes:
+  trimrr_pgdata:
+  trimrr_redis:

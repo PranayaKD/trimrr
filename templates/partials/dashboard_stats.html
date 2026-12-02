@@ -1,37 +1,75 @@
-<div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-8" id="dashboard-stats" hx-get="{% url 'dashboard' %}" hx-trigger="every 5s" hx-target="#dashboard-stats" hx-swap="outerHTML">
-    <!-- Total Links -->
-    <div class="bg-surface-container-lowest p-6 rounded-xl shadow-[0px_10px_30px_rgba(15,23,42,0.04)]">
-        <p class="font-['Inter'] text-[10px] font-bold uppercase tracking-[0.05em] text-on-surface-variant mb-2 px-1">Total Links</p>
-        <div class="flex items-baseline gap-2">
-            <span class="text-3xl font-black text-on-surface">{{ total_links }}</span>
-            <span class="text-[10px] text-on-surface-variant bg-surface-container-low px-2 py-0.5 rounded-full font-bold">Live</span>
+<div class="space-y-4 mb-8" id="dashboard-stats">
+    <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+        <!-- Total Links -->
+        <div class="dashboard-kpi-card bg-surface-container-lowest p-6 rounded-xl shadow-[0px_10px_30px_rgba(15,23,42,0.04)]">
+            <p class="font-['Inter'] text-[10px] font-bold uppercase tracking-[0.05em] text-on-surface-variant mb-2 px-1">Total Links</p>
+            <div class="flex items-baseline gap-2">
+                <span class="text-3xl font-black text-on-surface" x-text="stats.total_links">{{ total_links|default:0 }}</span>
+                <span class="text-[10px] text-on-surface-variant bg-surface-container-low px-2 py-0.5 rounded-full font-bold">Active</span>
+            </div>
         </div>
-    </div>
-    
-    <!-- Total Clicks -->
-    <div class="bg-surface-container-lowest p-6 rounded-xl shadow-[0px_10px_30px_rgba(15,23,42,0.04)]">
-        <p class="font-['Inter'] text-[10px] font-bold uppercase tracking-[0.05em] text-on-surface-variant mb-2 px-1">Total Clicks</p>
-        <div class="flex items-baseline gap-2">
-            <span class="text-3xl font-black text-on-surface">{{ total_clicks }}</span>
-            <span class="text-[10px] text-primary bg-primary-container/10 px-2 py-0.5 rounded-full font-bold">Real-time</span>
+
+        <!-- Total Clicks -->
+        <div class="dashboard-kpi-card bg-surface-container-lowest p-6 rounded-xl shadow-[0px_10px_30px_rgba(15,23,42,0.04)]">
+            <p class="font-['Inter'] text-[10px] font-bold uppercase tracking-[0.05em] text-on-surface-variant mb-2 px-1">Total Clicks</p>
+            <div class="flex items-baseline gap-2">
+                <span class="text-3xl font-black text-on-surface" x-text="stats.total_clicks">{{ total_clicks|default:0 }}</span>
+                <span class="text-[10px] text-primary bg-primary-container/10 px-2 py-0.5 rounded-full font-bold">Live</span>
+            </div>
+        </div>
+
+        <!-- Unique Visitors -->
+        <div class="dashboard-kpi-card bg-surface-container-lowest p-6 rounded-xl shadow-[0px_10px_30px_rgba(15,23,42,0.04)]">
+            <p class="font-['Inter'] text-[10px] font-bold uppercase tracking-[0.05em] text-on-surface-variant mb-2 px-1">Unique Visitors</p>
+            <div class="flex items-baseline gap-2">
+                <span class="text-3xl font-black text-on-surface" x-text="stats.unique_visitors">{{ unique_visitors|default:0 }}</span>
+                <span class="text-[10px] text-secondary bg-secondary-container/10 px-2 py-0.5 rounded-full font-bold">Estimated</span>
+            </div>
+        </div>
+
+        <!-- Last Clicked -->
+        <div class="dashboard-kpi-card bg-surface-container-lowest p-6 rounded-xl shadow-[0px_10px_30px_rgba(15,23,42,0.04)]">
+            <p class="font-['Inter'] text-[10px] font-bold uppercase tracking-[0.05em] text-on-surface-variant mb-2 px-1">Last Clicked</p>
+            <div class="flex flex-col">
+                <span class="text-2xl font-black text-on-surface" x-text="stats.last_clicked_str">{{ last_clicked_str|default:"Never" }}</span>
+                <span class="text-[10px] text-on-surface-variant font-medium" x-text="stats.last_clicked_date">{{ last_clicked_date|default:"" }}</span>
+            </div>
         </div>
     </div>
 
-    <!-- Unique Visitors -->
-    <div class="bg-surface-container-lowest p-6 rounded-xl shadow-[0px_10px_30px_rgba(15,23,42,0.04)]">
-        <p class="font-['Inter'] text-[10px] font-bold uppercase tracking-[0.05em] text-on-surface-variant mb-2 px-1">Unique Visitors</p>
-        <div class="flex items-baseline gap-2">
-            <span class="text-3xl font-black text-on-surface">{{ unique_visitors }}</span>
-            <span class="text-[10px] text-secondary bg-secondary-container/10 px-2 py-0.5 rounded-full font-bold underline">Estimated</span>
+    <!-- Plan & Quota Meter -->
+    <div class="dashboard-kpi-card bg-surface-container-lowest p-5 rounded-xl border border-outline-variant/10 flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div class="space-y-1.5 flex-1">
+            <div class="flex items-center gap-2 flex-wrap">
+                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider"
+                      :class="stats.is_pro_active ? 'bg-primary text-white' : 'bg-surface-container-high text-on-surface-variant'"
+                      x-text="stats.is_pro_active ? 'Pro Account' : 'Free Plan'">
+                    {% if is_pro_active %}Pro Account{% else %}Free Plan{% endif %}
+                </span>
+                <span class="text-xs font-bold text-on-surface"
+                      x-text="stats.is_pro_active ? 'Unlimited links this month' : `${stats.monthly_links_used} / ${stats.monthly_links_limit || 15} links this month`">
+                    {% if is_pro_active %}
+                        Unlimited links this month
+                    {% else %}
+                        {{ monthly_links_used|default:0 }} / {{ monthly_links_limit|default:15 }} links this month
+                    {% endif %}
+                </span>
+            </div>
+            <div x-show="!stats.is_pro_active" class="w-full max-w-md h-2 bg-surface-container-low rounded-full overflow-hidden">
+                <div class="h-full bg-primary rounded-full transition-all duration-300"
+                     :style="`width: ${Math.min(100, Math.round((stats.monthly_links_used / Math.max(1, stats.monthly_links_limit || 15)) * 100))}%`"></div>
+            </div>
         </div>
-    </div>
 
-    <!-- Last Clicked -->
-    <div class="bg-surface-container-lowest p-6 rounded-xl shadow-[0px_10px_30px_rgba(15,23,42,0.04)]">
-        <p class="font-['Inter'] text-[10px] font-bold uppercase tracking-[0.05em] text-on-surface-variant mb-2 px-1">Last Clicked</p>
-        <div class="flex flex-col">
-            <span class="text-2xl font-black text-on-surface">{{ last_clicked_str }}</span>
-            <span class="text-[10px] text-on-surface-variant font-medium">{{ last_clicked_date }}</span>
+        <div class="flex items-center gap-4 flex-wrap">
+            <span class="text-xs font-semibold text-on-surface-variant"
+                  x-text="`AI Suggest today: ${stats.ai_suggestions_used_today} / ${stats.ai_suggestions_daily_limit}`">
+                AI Suggest today: {{ ai_suggestions_used_today|default:0 }} / {{ ai_suggestions_daily_limit|default:5 }}
+            </span>
+            <a x-show="!stats.is_pro_active" href="{% url 'pricing' %}"
+               class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-primary/10 text-primary hover:bg-primary hover:text-white text-xs font-bold transition-all">
+                Upgrade to Pro
+            </a>
         </div>
     </div>
 </div>

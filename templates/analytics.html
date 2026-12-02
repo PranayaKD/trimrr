@@ -3,92 +3,195 @@
 {% block extra_head %}
     <style>
         .glass-header { backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); }
+        [x-cloak] { display: none !important; }
     </style>
 {% endblock %}
 
 {% block content %}
-<main class="md:ml-64 min-h-screen flex flex-col bg-surface">
+{{ analytics_data|json_script:"analytics-initial-data" }}
+
+{% with slug=link.custom_alias|default:link.short_code %}
+<main x-data="analyticsPage()"
+      x-init="init()"
+      data-stats-url="/api/links/{{ slug }}/stats/"
+      class="md:ml-64 min-h-screen flex flex-col bg-surface">
     <!-- Top Action Bar -->
-    <header class="sticky top-0 z-40 bg-white/80 backdrop-blur-md px-6 py-8 border-b border-surface-container-high/50 flex flex-col gap-4 md:flex-row md:items-center justify-between">
+    <header class="sticky top-0 z-40 bg-white/80 glass-header px-6 py-8 border-b border-surface-container-high/50 flex flex-col gap-4 md:flex-row md:items-center justify-between">
         <div class="flex flex-col gap-1">
             <a class="flex items-center gap-1 text-primary hover:text-primary-container transition-colors text-xs font-bold uppercase tracking-widest mb-2" href="{% url 'dashboard' %}">
                 <span class="material-symbols-outlined text-sm">arrow_back</span>
                 Dashboard
             </a>
             <h2 class="text-3xl font-black tracking-tighter text-on-surface">Analytics</h2>
-            <div class="flex items-center gap-2">
+            <div class="flex items-center gap-2 flex-wrap">
                 <span class="text-xs bg-surface-container-low text-on-surface-variant font-mono px-2 py-1 rounded">{{ link.original_url|truncatechars:60 }}</span>
                 <span class="material-symbols-outlined text-xs text-outline">arrow_forward</span>
-                <span class="text-xs font-bold text-primary font-mono tracking-tight underline cursor-pointer" onclick="copyToClipboard('{{ request.get_host }}/{{ link.short_code }}')">{{ request.get_host }}/{{ link.short_code }}</span>
+                <button type="button"
+                        data-copy-url="{{ request.scheme }}://{{ request.get_host }}/{{ slug }}/"
+                        @click="window.trimrr.copyFromDataset($el)"
+                        class="text-xs font-bold text-primary font-mono tracking-tight underline cursor-pointer">
+                    {{ request.get_host }}/{{ slug }}
+                </button>
             </div>
         </div>
         <div class="flex items-center gap-3">
-            <button class="bg-gradient-primary text-on-primary px-6 py-3 rounded-xl text-sm font-bold shadow-lg hover:opacity-90 transition-all flex items-center gap-2 active:scale-95" onclick="copyToClipboard('{{ request.get_host }}/{{ link.short_code }}')">
+            <a href="{% url 'qr_generator' %}?url={{ request.scheme }}://{{ request.get_host }}/{{ slug }}/"
+               class="bg-surface-container text-on-surface px-4 py-3 rounded-xl text-sm font-bold hover:bg-surface-container-high transition-all flex items-center gap-2">
+                <span class="material-symbols-outlined text-lg">qr_code_2</span>
+                QR Code
+            </a>
+            <button type="button"
+                    data-copy-url="{{ request.scheme }}://{{ request.get_host }}/{{ slug }}/"
+                    @click="window.trimrr.copyFromDataset($el)"
+                    class="bg-gradient-primary text-on-primary px-6 py-3 rounded-xl text-sm font-bold shadow-lg hover:opacity-90 transition-all flex items-center gap-2 active:scale-95">
                 <span class="material-symbols-outlined text-lg">content_copy</span>
                 Copy Link
             </button>
         </div>
     </header>
 
-    <div class="p-6 md:p-8 space-y-12 max-w-7xl mx-auto w-full">
-        <!-- Stats Row (HTMX Polled) -->
+    <div class="p-6 md:p-8 space-y-10 max-w-7xl mx-auto w-full">
+        <!-- Stats Row -->
         {% include 'partials/analytics_stats.html' %}
 
-        <!-- Performance Graph Section (Polled) -->
-        <section id="analytics-chart" 
-                 hx-get="{% url 'link_analytics' link.short_code %}" 
-                 hx-trigger="every 5s" 
-                 hx-select="#analytics-chart" 
-                 hx-swap="outerHTML" 
+        <!-- Daily Click Volume Chart -->
+        <section id="analytics-chart"
                  class="bg-surface-container-lowest p-8 rounded-2xl shadow-sm border border-outline-variant/10">
-            <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-6 mb-12">
+            <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-6 mb-10">
                 <div class="flex flex-col">
-                    <h3 class="text-xl font-black tracking-tighter text-on-surface mb-1 uppercase">Stats</h3>
-                    <p class="text-sm text-on-surface-variant font-medium">Daily interaction volume mapped over the link lifetime.</p>
+                    <h3 class="text-xl font-black tracking-tighter text-on-surface mb-1 uppercase">Daily Click Volume</h3>
+                    <p class="text-sm text-on-surface-variant font-medium">Clicks grouped by UTC calendar day.</p>
                 </div>
                 <div class="flex items-center gap-2 bg-surface-container px-3 py-1.5 rounded-lg">
-                    <span class="w-2 h-2 rounded-full bg-primary animate-pulse"></span>
-                    <span class="text-[10px] font-black uppercase tracking-widest text-primary">Live Sync</span>
+                    <span class="w-2 h-2 rounded-full bg-primary"></span>
+                    <span class="text-[10px] font-black uppercase tracking-widest text-primary">10s Auto Sync</span>
                 </div>
             </div>
-            
-            <div class="h-64 w-full flex items-end gap-2 md:gap-4 group">
-                {% if daily_stats %}
-                    {% for day in daily_stats %}
-                        <div class="flex-1 bg-primary-container/20 rounded-t-lg hover:bg-primary transition-all cursor-pointer relative group/bar" style="height: {% widthratio day.count total_clicks 100 %}%">
-                            <div class="opacity-0 group-hover/bar:opacity-100 absolute -top-8 left-1/2 -translate-x-1/2 bg-on-surface text-white text-[10px] px-2 py-1 rounded font-bold shadow-xl z-20">{{ day.count }}</div>
-                        </div>
-                    {% endfor %}
-                {% else %}
-                    <div class="w-full flex flex-col items-center justify-center h-full text-on-surface-variant border-2 border-dashed border-outline-variant/20 rounded-xl">
-                        <span class="material-symbols-outlined text-4xl mb-2 opacity-20">bar_chart</span>
-                        <p class="text-xs font-bold uppercase tracking-widest opacity-40">Awaiting data points</p>
+
+            <div class="h-64 w-full flex items-end gap-2 md:gap-4" x-show="stats.clicks_per_day && stats.clicks_per_day.length > 0">
+                <template x-for="(day, idx) in stats.clicks_per_day" :key="day.date || idx">
+                    <div class="flex-1 bg-primary-container/25 rounded-t-lg hover:bg-primary transition-all cursor-pointer relative group/bar"
+                         :style="`height: ${Math.max(8, Math.round((day.count / Math.max(1, maxDailyClicks())) * 100))}%`">
+                        <div class="opacity-0 group-hover/bar:opacity-100 absolute -top-9 left-1/2 -translate-x-1/2 bg-on-surface text-white text-[10px] px-2 py-1 rounded font-bold shadow-xl z-20 whitespace-nowrap"
+                             x-text="`${day.date}: ${day.count}`"></div>
                     </div>
-                {% endif %}
+                </template>
             </div>
+            <div class="h-64 w-full flex flex-col items-center justify-center text-on-surface-variant border-2 border-dashed border-outline-variant/20 rounded-xl"
+                 x-show="!stats.clicks_per_day || stats.clicks_per_day.length === 0">
+                <span class="material-symbols-outlined text-4xl mb-2 opacity-20">bar_chart</span>
+                <p class="text-xs font-bold uppercase tracking-widest opacity-40">Awaiting click data</p>
+            </div>
+
             <div class="flex justify-between mt-6 text-[10px] font-bold uppercase tracking-widest text-on-surface-variant px-1 border-t border-outline-variant/10 pt-4">
-                {% if daily_stats %}
-                    <span>Initialized: {{ daily_stats.0.date|date:"M d, Y" }}</span>
-                    <span class="text-primary">Real-time</span>
-                    <span>Most Recent: {{ daily_stats.last.date|date:"M d" }}</span>
-                {% else %}
-                    <span>Pending Initialization</span>
-                    <span>--</span>
-                    <span>Ready</span>
-                {% endif %}
+                <span x-text="stats.clicks_per_day && stats.clicks_per_day.length ? `First Day: ${stats.clicks_per_day[0].date}` : 'Pending Initialization'"></span>
+                <span class="text-primary">UTC</span>
+                <span x-text="stats.clicks_per_day && stats.clicks_per_day.length ? `Latest Day: ${stats.clicks_per_day[stats.clicks_per_day.length - 1].date}` : 'Ready'"></span>
             </div>
         </section>
 
-        <!-- Detailed Click Log (Polled) -->
+        <!-- Device, Browser, and Referrer Breakdowns -->
+        <section class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <!-- Devices -->
+            <div class="bg-surface-container-lowest p-6 rounded-2xl shadow-sm border border-outline-variant/10 space-y-4">
+                <h4 class="text-xs font-black uppercase tracking-widest text-on-surface-variant">Devices</h4>
+                <div class="space-y-2.5" x-show="stats.devices && stats.devices.length > 0">
+                    <template x-for="row in stats.devices" :key="row.device">
+                        <div class="flex items-center justify-between text-sm">
+                            <span class="font-semibold text-on-surface truncate" x-text="row.device || 'Unknown'"></span>
+                            <span class="px-2.5 py-0.5 rounded-full bg-primary/10 text-primary text-xs font-black" x-text="row.count"></span>
+                        </div>
+                    </template>
+                </div>
+                <p x-show="!stats.devices || stats.devices.length === 0" class="text-xs text-on-surface-variant">No device data yet.</p>
+            </div>
+
+            <!-- Browsers -->
+            <div class="bg-surface-container-lowest p-6 rounded-2xl shadow-sm border border-outline-variant/10 space-y-4">
+                <h4 class="text-xs font-black uppercase tracking-widest text-on-surface-variant">Browsers</h4>
+                <div class="space-y-2.5" x-show="stats.browsers && stats.browsers.length > 0">
+                    <template x-for="row in stats.browsers" :key="row.browser">
+                        <div class="flex items-center justify-between text-sm">
+                            <span class="font-semibold text-on-surface truncate" x-text="row.browser || 'Unknown'"></span>
+                            <span class="px-2.5 py-0.5 rounded-full bg-secondary-container text-on-secondary-container text-xs font-black" x-text="row.count"></span>
+                        </div>
+                    </template>
+                </div>
+                <p x-show="!stats.browsers || stats.browsers.length === 0" class="text-xs text-on-surface-variant">No browser data yet.</p>
+            </div>
+
+            <!-- Top 10 Referrers -->
+            <div class="bg-surface-container-lowest p-6 rounded-2xl shadow-sm border border-outline-variant/10 space-y-4">
+                <h4 class="text-xs font-black uppercase tracking-widest text-on-surface-variant">Top Referrers</h4>
+                <div class="space-y-2.5" x-show="stats.top_referrers && stats.top_referrers.length > 0">
+                    <template x-for="row in stats.top_referrers" :key="row.referrer">
+                        <div class="flex items-center justify-between text-sm gap-2">
+                            <span class="font-mono text-xs text-on-surface truncate" x-text="row.referrer || 'Direct'"></span>
+                            <span class="px-2.5 py-0.5 rounded-full bg-tertiary-fixed text-tertiary text-xs font-black flex-shrink-0" x-text="row.count"></span>
+                        </div>
+                    </template>
+                </div>
+                <p x-show="!stats.top_referrers || stats.top_referrers.length === 0" class="text-xs text-on-surface-variant">No referrer data yet.</p>
+            </div>
+        </section>
+
+        <!-- Detailed Click Log -->
         {% include 'partials/analytics_recent_clicks.html' %}
     </div>
 </main>
+{% endwith %}
+{% endblock %}
 
+{% block extra_body %}
 <script>
-    function copyToClipboard(text) {
-        navigator.clipboard.writeText(text).then(() => {
-            alert('Short URL copied to clipboard!');
-        });
+    function analyticsPage() {
+        return {
+            hydrated: false,
+            statsUrl: '',
+            stats: {
+                total_clicks: 0,
+                unique_visitors: 0,
+                last_clicked_at: null,
+                clicks_per_day: [],
+                devices: [],
+                browsers: [],
+                top_referrers: [],
+                recent_clicks: [],
+            },
+            init() {
+                this.statsUrl = this.$el.dataset.statsUrl || '';
+                const seed = document.getElementById('analytics-initial-data');
+                if (seed) {
+                    try {
+                        const parsed = JSON.parse(seed.textContent);
+                        if (parsed && typeof parsed === 'object') {
+                            this.stats = { ...this.stats, ...parsed };
+                        }
+                    } catch (e) {}
+                }
+                this.hydrated = true;
+                setInterval(() => {
+                    if (document.visibilityState === 'visible') {
+                        this.refresh();
+                    }
+                }, 10000);
+            },
+            maxDailyClicks() {
+                if (!Array.isArray(this.stats.clicks_per_day) || this.stats.clicks_per_day.length === 0) {
+                    return 1;
+                }
+                return Math.max(1, ...this.stats.clicks_per_day.map((d) => Number(d.count || 0)));
+            },
+            async refresh() {
+                if (!this.statsUrl) return;
+                try {
+                    const res = await window.trimrr.apiFetch(this.statsUrl);
+                    if (!res.ok) return;
+                    const data = await res.json();
+                    this.stats = { ...this.stats, ...data };
+                } catch (e) {}
+            },
+        };
     }
 </script>
 {% endblock %}

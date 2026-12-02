@@ -5,39 +5,75 @@
         .glass-header { backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); }
         [x-cloak] { display: none !important; }
     </style>
-    <script src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js" defer></script>
 {% endblock %}
 
 {% block content %}
-<div x-data="{ openCreateModal: false, sidebarOpen: false, sidebarHover: false }" class="flex min-h-screen relative overflow-x-hidden">
+<div x-data="settingsPage()" x-init="init()" class="flex min-h-screen relative overflow-x-hidden">
     <!-- Modal Inclusion -->
     {% include 'partials/create_link_modal.html' %}
 
+    <!-- Sidebar Overlay (Mobile) -->
+    <div x-show="sidebarOpen" @click="sidebarOpen = false" x-cloak class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[55] md:hidden"></div>
+
     <!-- Sidebar / Navigation Inclusion -->
     {% include 'partials/sidebar.html' %}
+
+    <!-- Delete Account Confirmation Modal -->
+    <div x-show="deleteModalOpen" x-cloak class="fixed inset-0 z-[110] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm" @click.self="deleteModalOpen = false">
+        <div class="bg-surface-container-lowest w-full max-w-md rounded-3xl p-8 shadow-2xl border border-error/20 space-y-5">
+            <div class="flex items-center justify-between">
+                <h3 class="text-xl font-black text-error tracking-tight">Confirm Account Deletion</h3>
+                <button type="button" @click="deleteModalOpen = false" class="p-1.5 rounded-lg hover:bg-surface-container text-on-surface-variant">
+                    <span class="material-symbols-outlined">close</span>
+                </button>
+            </div>
+            <p class="text-sm text-on-surface-variant leading-relaxed">
+                This permanently deletes your account, links, API keys, and click history. Type <code class="font-mono font-bold text-error">DELETE</code> to proceed.
+            </p>
+            <input type="text"
+                   x-model="deleteConfirmation"
+                   placeholder="Type DELETE to confirm"
+                   class="w-full bg-surface-container-low border border-outline-variant/30 rounded-xl px-4 py-3 text-sm font-mono font-bold text-on-surface focus:ring-2 focus:ring-error" />
+            <p x-show="deleteError" x-cloak class="text-xs font-semibold text-error" x-text="deleteError"></p>
+            <div class="flex items-center justify-end gap-3 pt-2">
+                <button type="button" @click="deleteModalOpen = false" class="px-5 py-2.5 rounded-xl bg-surface-container text-sm font-bold text-on-surface">
+                    Cancel
+                </button>
+                <button type="button"
+                        @click="deleteAccount()"
+                        :disabled="deleting || deleteConfirmation !== 'DELETE'"
+                        class="px-5 py-2.5 rounded-xl bg-error text-white text-sm font-bold disabled:opacity-40">
+                    <span x-text="deleting ? 'Deleting...' : 'Delete Permanently'">Delete Permanently</span>
+                </button>
+            </div>
+        </div>
+    </div>
 
     <!-- Main Content -->
     <div class="flex-1 flex flex-col min-w-0 transition-all duration-300">
         <header class="sticky top-0 z-40 bg-white/80 glass-header flex items-center justify-between px-6 py-4 border-b border-surface-container-high/50">
             <div class="flex items-center gap-4">
-                <button @click="sidebarOpen = true" class="md:hidden p-2 text-on-surface-variant rounded-lg transition-colors">
+                <button type="button" @click="sidebarOpen = true" class="md:hidden p-2 text-on-surface-variant rounded-lg transition-colors">
                     <span class="material-symbols-outlined">menu</span>
                 </button>
-                <h2 class="text-xl font-extrabold tracking-tight text-on-surface">Global Config</h2>
+                <h2 class="text-xl font-extrabold tracking-tight text-on-surface">Settings</h2>
             </div>
+            <span class="inline-flex items-center px-3 py-1 rounded-full text-[11px] font-black uppercase tracking-wider {% if is_pro_active %}bg-primary text-white{% else %}bg-surface-container-high text-on-surface-variant{% endif %}">
+                {% if is_pro_active %}Pro Account{% else %}Free Plan{% endif %}
+            </span>
         </header>
 
         <main class="p-6 md:p-8 space-y-8 max-w-4xl mx-auto w-full">
             <div>
-                <h1 class="text-3xl font-black text-on-surface tracking-tighter">Account Architecture</h1>
-                <p class="text-on-surface-variant font-medium">Manage your digital identity and security parameters.</p>
+                <h1 class="text-3xl font-black text-on-surface tracking-tighter">Account Settings</h1>
+                <p class="text-on-surface-variant font-medium">Update your profile details, manage REST API keys, or remove your account.</p>
             </div>
 
             <div class="grid gap-6">
                 <!-- Profile Section -->
                 <div class="bg-surface-container-lowest rounded-3xl p-8 border border-outline-variant/10 shadow-sm">
-                    <div class="flex items-center gap-6 mb-10">
-                        <div class="w-20 h-20 rounded-2xl bg-primary/10 flex items-center justify-center text-primary text-3xl font-black">
+                    <div class="flex items-center gap-6 mb-8">
+                        <div class="w-16 h-16 rounded-2xl bg-primary/10 flex items-center justify-center text-primary text-2xl font-black">
                             {{ user.username|first|upper }}
                         </div>
                         <div>
@@ -46,50 +82,119 @@
                         </div>
                     </div>
 
-                    <form class="space-y-6">
+                    <form method="POST" action="{% url 'settings' %}" class="space-y-6">
+                        {% csrf_token %}
                         <div class="grid md:grid-cols-2 gap-6">
                             <div class="space-y-2">
-                                <label class="text-[10px] font-black uppercase tracking-widest text-on-surface-variant px-1">Display Name</label>
-                                <input type="text" value="{{ user.username }}" class="w-full bg-surface-container-low border-none rounded-xl py-4 px-5 text-sm font-bold focus:ring-2 focus:ring-primary transition-all shadow-inner" />
+                                <label for="id_first_name" class="text-[10px] font-black uppercase tracking-widest text-on-surface-variant px-1">First Name</label>
+                                <input id="id_first_name" name="first_name" type="text" value="{{ user.first_name|default:'' }}"
+                                       class="w-full bg-surface-container-low border-none rounded-xl py-3.5 px-5 text-sm font-bold focus:ring-2 focus:ring-primary transition-all shadow-inner" />
                             </div>
                             <div class="space-y-2">
-                                <label class="text-[10px] font-black uppercase tracking-widest text-on-surface-variant px-1">Email Address</label>
-                                <input type="email" value="{{ user.email }}" class="w-full bg-surface-container-low border-none rounded-xl py-4 px-5 text-sm font-bold focus:ring-2 focus:ring-primary transition-all shadow-inner" />
+                                <label for="id_last_name" class="text-[10px] font-black uppercase tracking-widest text-on-surface-variant px-1">Last Name</label>
+                                <input id="id_last_name" name="last_name" type="text" value="{{ user.last_name|default:'' }}"
+                                       class="w-full bg-surface-container-low border-none rounded-xl py-3.5 px-5 text-sm font-bold focus:ring-2 focus:ring-primary transition-all shadow-inner" />
                             </div>
                         </div>
-                        <button type="button" class="bg-slate-900 text-white px-8 py-3 rounded-xl font-black text-sm hover:bg-primary transition-all active:scale-95 shadow-lg shadow-slate-900/10">
-                            Apply Changes
+                        <div class="space-y-2">
+                            <label for="id_email" class="text-[10px] font-black uppercase tracking-widest text-on-surface-variant px-1">Email Address</label>
+                            <input id="id_email" name="email" type="email" required value="{{ user.email|default:'' }}"
+                                   class="w-full bg-surface-container-low border-none rounded-xl py-3.5 px-5 text-sm font-bold focus:ring-2 focus:ring-primary transition-all shadow-inner" />
+                        </div>
+                        <button type="submit" class="bg-slate-900 text-white px-8 py-3 rounded-xl font-black text-sm hover:bg-primary transition-all active:scale-95 shadow-lg shadow-slate-900/10">
+                            Save Changes
                         </button>
                     </form>
                 </div>
 
                 <!-- API & Developer Section -->
                 <div class="bg-slate-950 text-white rounded-3xl p-8 shadow-2xl border border-white/5 relative overflow-hidden">
-                    <div class="absolute top-0 right-0 w-64 h-64 bg-primary/10 rounded-full blur-[100px] -mr-32 -mt-32"></div>
-                    <div class="relative z-10">
-                        <div class="flex items-center gap-3 mb-6">
-                            <span class="material-symbols-outlined text-primary">terminal</span>
-                            <h3 class="text-lg font-black tracking-tight">Developer Interface</h3>
+                    <div class="relative z-10 space-y-6">
+                        <div>
+                            <div class="flex items-center gap-3 mb-2">
+                                <span class="material-symbols-outlined text-primary">terminal</span>
+                                <h3 class="text-lg font-black tracking-tight">Developer API Keys</h3>
+                            </div>
+                            <p class="text-slate-400 text-sm max-w-xl">
+                                Generate revocable keys sent via the <code class="font-mono text-primary">X-API-Key</code> header for programmatic link management. Keys are hashed at rest and shown only once upon creation.
+                            </p>
                         </div>
-                        <p class="text-slate-400 text-sm mb-8 max-w-md">Integrate Trimrr's architecture directly into your systems via our global API endpoints.</p>
-                        
-                        <div class="space-y-4">
-                            <label class="text-[10px] font-black uppercase tracking-widest text-slate-500">Master access key</label>
-                            <div class="flex items-center gap-3 bg-white/5 rounded-xl px-5 py-4 border border-white/5">
-                                <code class="text-xs font-mono text-primary flex-1">tm_live_7231_928k_architecture_pulse</code>
-                                <button class="text-slate-500 hover:text-white transition-colors">
-                                    <span class="material-symbols-outlined text-lg">content_copy</span>
+
+                        <!-- Create API Key Form -->
+                        <form @submit.prevent="createKey()" class="flex flex-col sm:flex-row gap-3">
+                            <input type="text"
+                                   x-model="newKeyName"
+                                   maxlength="100"
+                                   placeholder="Key label (e.g. CI pipeline or CLI script)"
+                                   class="flex-1 bg-white/10 border border-white/10 rounded-xl px-4 py-3 text-sm text-white placeholder:text-slate-400 focus:ring-2 focus:ring-primary" />
+                            <button type="submit"
+                                    :disabled="creatingKey"
+                                    class="bg-primary text-white px-6 py-3 rounded-xl text-sm font-bold hover:opacity-90 disabled:opacity-50">
+                                <span x-text="creatingKey ? 'Generating...' : 'Generate Key'">Generate Key</span>
+                            </button>
+                        </form>
+
+                        <p x-show="keyError" x-cloak class="text-xs font-semibold text-red-400" x-text="keyError"></p>
+
+                        <!-- Newly Created Plaintext Key (Shown Once) -->
+                        <div x-show="newlyCreatedKey" x-cloak class="p-4 rounded-2xl bg-emerald-950/60 border border-emerald-500/40 space-y-3">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="text-xs font-black uppercase tracking-wider text-emerald-300">Copy this key now — it will not be shown again</span>
+                                <button type="button" @click="newlyCreatedKey = ''" class="text-xs text-slate-300 hover:text-white">Dismiss</button>
+                            </div>
+                            <div class="flex items-center gap-3 bg-black/40 rounded-xl px-4 py-3 border border-white/10">
+                                <code class="text-xs font-mono text-emerald-300 flex-1 break-all" x-text="newlyCreatedKey"></code>
+                                <button type="button"
+                                        :data-copy-url="newlyCreatedKey"
+                                        @click="window.trimrr.copyFromDataset($el)"
+                                        class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-500">
+                                    Copy
                                 </button>
                             </div>
+                        </div>
+
+                        <!-- API Keys List -->
+                        <div class="space-y-3">
+                            <p class="text-[10px] font-black uppercase tracking-widest text-slate-400">Issued Keys</p>
+                            <template x-if="loadingKeys">
+                                <p class="text-xs text-slate-400">Loading keys...</p>
+                            </template>
+                            <template x-if="!loadingKeys && apiKeys.length === 0">
+                                <p class="text-xs text-slate-400">No API keys created yet.</p>
+                            </template>
+                            <template x-for="key in apiKeys" :key="key.id">
+                                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white/5 rounded-xl px-5 py-4 border border-white/10">
+                                    <div class="space-y-1">
+                                        <div class="flex items-center gap-2">
+                                            <span class="text-sm font-bold text-white" x-text="key.name"></span>
+                                            <span class="px-2 py-0.5 rounded-full text-[10px] font-black uppercase"
+                                                  :class="key.is_active ? 'bg-emerald-500/20 text-emerald-300' : 'bg-slate-700 text-slate-300'"
+                                                  x-text="key.is_active ? 'Active' : 'Revoked'"></span>
+                                        </div>
+                                        <p class="text-xs font-mono text-slate-400">
+                                            Prefix: <span class="text-primary" x-text="key.prefix"></span>
+                                            &middot; Created <span x-text="formatDate(key.created_at)"></span>
+                                        </p>
+                                    </div>
+                                    <button type="button"
+                                            x-show="key.is_active"
+                                            @click="revokeKey(key)"
+                                            class="px-4 py-2 rounded-lg bg-red-500/20 text-red-300 hover:bg-red-500 hover:text-white text-xs font-bold transition-colors self-start sm:self-center">
+                                        Revoke
+                                    </button>
+                                </div>
+                            </template>
                         </div>
                     </div>
                 </div>
 
                 <!-- Danger Zone -->
                 <div class="bg-error/5 rounded-3xl p-8 border border-error/10">
-                    <h3 class="text-lg font-bold text-error mb-2">Decomission Account</h3>
-                    <p class="text-sm text-on-surface-variant mb-6">Permanently remove your architecture and all tracked assets. This action is irreversible.</p>
-                    <button class="text-error font-black text-xs uppercase tracking-widest hover:underline">
+                    <h3 class="text-lg font-bold text-error mb-2">Decommission Account</h3>
+                    <p class="text-sm text-on-surface-variant mb-6">Permanently delete your account, links, click records, and API keys. This cannot be undone.</p>
+                    <button type="button"
+                            @click="deleteError = ''; deleteConfirmation = ''; deleteModalOpen = true"
+                            class="px-5 py-2.5 rounded-xl border border-error/40 text-error font-black text-xs uppercase tracking-widest hover:bg-error hover:text-white transition-colors">
                         Initiate Deletion
                     </button>
                 </div>
@@ -97,4 +202,120 @@
         </main>
     </div>
 </div>
+{% endblock %}
+
+{% block extra_body %}
+<script>
+    function settingsPage() {
+        return {
+            openCreateModal: false,
+            sidebarOpen: false,
+            sidebarHover: false,
+            apiKeys: [],
+            loadingKeys: false,
+            creatingKey: false,
+            newKeyName: '',
+            newlyCreatedKey: '',
+            keyError: '',
+            deleteModalOpen: false,
+            deleteConfirmation: '',
+            deleteError: '',
+            deleting: false,
+            init() {
+                this.fetchKeys();
+            },
+            async fetchKeys() {
+                this.loadingKeys = true;
+                this.keyError = '';
+                try {
+                    const res = await window.trimrr.apiFetch('/api/auth/api-keys/');
+                    const data = await res.json().catch(() => ({}));
+                    if (!res.ok) {
+                        this.keyError = window.trimrr.extractErrorMessage(data, 'Could not load API keys.');
+                        return;
+                    }
+                    this.apiKeys = Array.isArray(data.results) ? data.results : [];
+                } catch (err) {
+                    this.keyError = 'Network error loading API keys.';
+                } finally {
+                    this.loadingKeys = false;
+                }
+            },
+            async createKey() {
+                this.keyError = '';
+                const name = this.newKeyName.trim();
+                if (!name) {
+                    this.keyError = 'Enter a descriptive label for your API key.';
+                    return;
+                }
+                this.creatingKey = true;
+                try {
+                    const res = await window.trimrr.apiFetch('/api/auth/api-keys/', {
+                        method: 'POST',
+                        body: JSON.stringify({ name }),
+                    });
+                    const data = await res.json().catch(() => ({}));
+                    if (!res.ok) {
+                        this.keyError = window.trimrr.extractErrorMessage(data, 'Could not generate API key.');
+                        return;
+                    }
+                    this.newlyCreatedKey = data.api_key || '';
+                    this.newKeyName = '';
+                    await this.fetchKeys();
+                } catch (err) {
+                    this.keyError = 'Network error generating API key.';
+                } finally {
+                    this.creatingKey = false;
+                }
+            },
+            async revokeKey(key) {
+                try {
+                    const res = await window.trimrr.apiFetch(`/api/auth/api-keys/${key.id}/revoke/`, {
+                        method: 'POST',
+                    });
+                    const data = await res.json().catch(() => ({}));
+                    if (!res.ok) {
+                        window.trimrr.showToast(window.trimrr.extractErrorMessage(data, 'Could not revoke API key.'), true);
+                        return;
+                    }
+                    key.is_active = false;
+                    key.revoked_at = data.revoked_at || new Date().toISOString();
+                    window.trimrr.showToast('API key revoked.');
+                } catch (err) {
+                    window.trimrr.showToast('Network error revoking API key.', true);
+                }
+            },
+            async deleteAccount() {
+                this.deleteError = '';
+                if (this.deleteConfirmation !== 'DELETE') {
+                    this.deleteError = 'Type DELETE in uppercase to confirm.';
+                    return;
+                }
+                this.deleting = true;
+                try {
+                    const res = await window.trimrr.apiFetch('/api/auth/profile/', {
+                        method: 'DELETE',
+                        body: JSON.stringify({ confirmation: 'DELETE' }),
+                    });
+                    if (!res.ok) {
+                        const data = await res.json().catch(() => ({}));
+                        this.deleteError = window.trimrr.extractErrorMessage(data, 'Could not delete account.');
+                        return;
+                    }
+                    window.location.href = '/';
+                } catch (err) {
+                    this.deleteError = 'Network error deleting account.';
+                } finally {
+                    this.deleting = false;
+                }
+            },
+            formatDate(iso) {
+                if (!iso) return '';
+                const d = new Date(iso);
+                if (Number.isNaN(d.getTime())) return '';
+                return d.toLocaleDateString(undefined, { month: 'short', day: '2-digit', year: 'numeric' });
+            },
+        };
+    }
+</script>
 {% endblock %}

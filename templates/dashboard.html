@@ -5,11 +5,24 @@
         .glass-header { backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); }
         [x-cloak] { display: none !important; }
     </style>
-    <script src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js" defer></script>
 {% endblock %}
 
 {% block content %}
-<div x-data="{ openCreateModal: false, sidebarOpen: false, sidebarHover: false }" class="flex min-h-screen relative overflow-x-hidden">
+<div id="dashboard-root"
+     x-data="dashboardPage()"
+     x-init="init()"
+     data-total-links="{{ total_links|default:0 }}"
+     data-total-clicks="{{ total_clicks|default:0 }}"
+     data-unique-visitors="{{ unique_visitors|default:0 }}"
+     data-last-clicked-str="{{ last_clicked_str|default:'Never' }}"
+     data-last-clicked-date="{{ last_clicked_date|default:'' }}"
+     data-plan="{{ plan|default:'free' }}"
+     data-is-pro="{{ is_pro_active|yesno:'true,false' }}"
+     data-monthly-used="{{ monthly_links_used|default:0 }}"
+     data-monthly-limit="{{ monthly_links_limit|default:15 }}"
+     data-ai-used="{{ ai_suggestions_used_today|default:0 }}"
+     data-ai-limit="{{ ai_suggestions_daily_limit|default:5 }}"
+     class="flex min-h-screen relative overflow-x-hidden">
     <!-- Modal Inclusion -->
     {% include 'partials/create_link_modal.html' %}
 
@@ -24,31 +37,31 @@
         <!-- Dashboard Header -->
         <header class="sticky top-0 z-40 bg-white/80 glass-header flex items-center justify-between px-6 py-4 border-b border-surface-container-high/50">
             <div class="flex items-center gap-4">
-                <button @click="sidebarOpen = true" class="md:hidden p-2 text-on-surface-variant hover:bg-surface-container rounded-lg transition-colors">
+                <button type="button" @click="sidebarOpen = true" class="md:hidden p-2 text-on-surface-variant hover:bg-surface-container rounded-lg transition-colors">
                     <span class="material-symbols-outlined">menu</span>
                 </button>
                 <h2 class="text-xl font-extrabold tracking-tight text-on-surface">Overview</h2>
             </div>
             <div class="flex items-center gap-4">
-                <div class="flex items-center gap-3 pl-2 cursor-pointer group">
+                <a href="{% url 'settings' %}" class="flex items-center gap-3 pl-2 group">
                     <div class="text-right hidden sm:block">
                         <p class="text-sm font-bold text-on-surface leading-tight">{{ user.username }}</p>
-                        <p class="text-[10px] font-semibold text-primary uppercase tracking-wider">Pro Account</p>
+                        <p class="text-[10px] font-semibold uppercase tracking-wider"
+                           :class="stats.is_pro_active ? 'text-primary' : 'text-on-surface-variant'"
+                           x-text="stats.is_pro_active ? 'Pro Account' : 'Free Plan'">
+                            {% if is_pro_active %}Pro Account{% else %}Free Plan{% endif %}
+                        </p>
                     </div>
                     <div class="w-10 h-10 rounded-full bg-primary-container/20 flex items-center justify-center text-primary font-bold overflow-hidden">
                         {{ user.username|first|upper }}
                     </div>
-                </div>
+                </a>
             </div>
         </header>
 
         <!-- Page Content -->
-        <div class="p-6 md:p-8 space-y-8 max-w-7xl mx-auto w-full">
-            
-            <!-- Real-time Stats Row (using HTMX Polling) -->
+        <div class="p-6 md:p-8 space-y-8 max-w-7xl mx-auto w-full pb-24 md:pb-8">
             {% include 'partials/dashboard_stats.html' %}
-
-            <!-- Links Section / Empty State (Polled) -->
             {% include 'partials/dashboard_links.html' %}
         </div>
     </div>
@@ -60,28 +73,75 @@
         <span class="material-symbols-outlined text-2xl">home</span>
         <span class="text-[10px] font-bold uppercase tracking-widest mt-1">Home</span>
     </a>
-    <a class="flex flex-col items-center text-blue-600 bg-blue-50 rounded-xl px-4 py-1" href="{% url 'dashboard' %}">
+    <a class="flex flex-col items-center text-blue-600 bg-blue-50 rounded-xl px-4 py-1" href="{% url 'my_links' %}">
         <span class="material-symbols-outlined text-2xl" style="font-variation-settings: 'FILL' 1;">dashboard</span>
         <span class="text-[10px] font-bold uppercase tracking-widest mt-1">Links</span>
     </a>
-    <a class="flex flex-col items-center text-slate-400 p-2" href="#">
+    <a class="flex flex-col items-center text-slate-400 p-2" href="{% if links %}{% with first_link=links.0 %}{% url 'link_analytics' first_link.custom_alias|default:first_link.short_code %}{% endwith %}{% else %}{% url 'dashboard' %}{% endif %}">
         <span class="material-symbols-outlined text-2xl">query_stats</span>
         <span class="text-[10px] font-bold uppercase tracking-widest mt-1">Stats</span>
     </a>
-    <a class="flex flex-col items-center text-slate-400 p-2" href="#">
+    <a class="flex flex-col items-center text-slate-400 p-2" href="{% url 'settings' %}">
         <span class="material-symbols-outlined text-2xl">person</span>
         <span class="text-[10px] font-bold uppercase tracking-widest mt-1">Profile</span>
     </a>
 </nav>
+{% endblock %}
 
 {% block extra_body %}
 <script>
-    function copyToClipboard(text) {
-        navigator.clipboard.writeText(text).then(() => {
-            // Simple toast or alert
-            alert('Short URL copied to clipboard!');
-        });
+    function dashboardPage() {
+        return {
+            openCreateModal: false,
+            sidebarOpen: false,
+            sidebarHover: false,
+            stats: {
+                total_links: 0,
+                total_clicks: 0,
+                unique_visitors: 0,
+                last_clicked_str: 'Never',
+                last_clicked_date: '',
+                plan: 'FREE',
+                is_pro_active: false,
+                monthly_links_used: 0,
+                monthly_links_limit: 15,
+                ai_suggestions_used_today: 0,
+                ai_suggestions_daily_limit: 5,
+            },
+            init() {
+                const d = this.$el.dataset;
+                this.stats = {
+                    total_links: Number(d.totalLinks || 0),
+                    total_clicks: Number(d.totalClicks || 0),
+                    unique_visitors: Number(d.uniqueVisitors || 0),
+                    last_clicked_str: d.lastClickedStr || 'Never',
+                    last_clicked_date: d.lastClickedDate || '',
+                    plan: d.plan || 'FREE',
+                    is_pro_active: d.isPro === 'true',
+                    monthly_links_used: Number(d.monthlyUsed || 0),
+                    monthly_links_limit: d.monthlyLimit === 'None' || d.monthlyLimit === '' ? null : Number(d.monthlyLimit),
+                    ai_suggestions_used_today: Number(d.aiUsed || 0),
+                    ai_suggestions_daily_limit: Number(d.aiLimit || 5),
+                };
+                window.trimrr.animateCards('.dashboard-kpi-card');
+                setInterval(() => {
+                    if (document.visibilityState === 'visible') {
+                        this.refreshStats();
+                    }
+                }, 10000);
+            },
+            async refreshStats() {
+                try {
+                    const res = await window.trimrr.apiFetch("{% url 'dashboard_stats' %}");
+                    if (!res.ok) return;
+                    const data = await res.json();
+                    this.stats = {
+                        ...this.stats,
+                        ...data,
+                    };
+                } catch (e) {}
+            },
+        };
     }
 </script>
-{% endblock %}
 {% endblock %}

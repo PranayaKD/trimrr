@@ -1,0 +1,99 @@
+name: Trimrr CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: app_trimrr_test
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: ci_postgres_password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.13.6
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13.6"
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt pytest pytest-django pytest-cov
+
+      - name: Check pending model migrations
+        env:
+          DJANGO_SETTINGS_MODULE: trimrrsite.settings
+          DEBUG: "False"
+          SECRET_KEY: ci-ephemeral-secret-key-0123456789abcdef0123456789abcdef
+          ALLOWED_HOSTS: trimrr.example.com
+          DATABASE_URL: postgres://postgres:ci_postgres_password@127.0.0.1:5432/app_trimrr_test
+          DB_SSL_REQUIRE: "False"
+          REDIS_URL: redis://127.0.0.1:6379/1
+        run: python manage.py makemigrations --check --dry-run
+
+      - name: Run Django deployment checks
+        env:
+          DJANGO_SETTINGS_MODULE: trimrrsite.settings
+          DEBUG: "False"
+          SECRET_KEY: ci-ephemeral-secret-key-0123456789abcdef0123456789abcdef
+          ALLOWED_HOSTS: trimrr.example.com
+          DATABASE_URL: postgres://postgres:ci_postgres_password@127.0.0.1:5432/app_trimrr_test
+          DB_SSL_REQUIRE: "False"
+          SECURE_SSL_REDIRECT: "True"
+          REDIS_URL: redis://127.0.0.1:6379/1
+        run: python manage.py check --deploy --fail-level WARNING
+
+      - name: Apply migrations and collect static files
+        env:
+          DJANGO_SETTINGS_MODULE: trimrrsite.settings
+          DEBUG: "False"
+          SECRET_KEY: ci-ephemeral-secret-key-0123456789abcdef0123456789abcdef
+          ALLOWED_HOSTS: trimrr.example.com
+          DATABASE_URL: postgres://postgres:ci_postgres_password@127.0.0.1:5432/app_trimrr_test
+          DB_SSL_REQUIRE: "False"
+          REDIS_URL: redis://127.0.0.1:6379/1
+        run: |
+          python manage.py migrate --noinput
+          python manage.py collectstatic --noinput
+
+      - name: Run automated pytest suite against PostgreSQL 17
+        env:
+          DJANGO_SETTINGS_MODULE: trimrrsite.settings_test
+          LOCAL_DB_NAME: app_trimrr_test
+          LOCAL_DB_TEST_NAME: app_trimrr_test_suite
+          LOCAL_DB_USER: postgres
+          LOCAL_DB_PASSWORD: ci_postgres_password
+          LOCAL_DB_HOST: 127.0.0.1
+          LOCAL_DB_PORT: "5432"
+        run: pytest -c pytest.ini tests -v --tb=short

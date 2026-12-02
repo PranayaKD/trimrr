@@ -37,3 +37,4 @@ npm-debug.log*
 # PROJECT_RULES.md
 # GSD-STYLE.md
 # model_capabilities.yaml
+.neon
