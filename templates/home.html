@@ -301,6 +301,134 @@
     </div>
 </section>
 
+<!-- Interactive UTM Builder Preview -->
+<section class="bg-white border-b border-slate-200 py-16">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 grid md:grid-cols-12 gap-8 items-center"
+         x-data="{
+            baseUrl: 'https://example.com/launch',
+            source: 'instagram',
+            medium: 'social',
+            campaign: 'spring_26',
+            copied: false,
+            get builtUrl() {
+                try {
+                    const u = new URL(this.baseUrl.trim() || 'https://example.com');
+                    if (this.source.trim()) u.searchParams.set('utm_source', this.source.trim());
+                    if (this.medium.trim()) u.searchParams.set('utm_medium', this.medium.trim());
+                    if (this.campaign.trim()) u.searchParams.set('utm_campaign', this.campaign.trim());
+                    return u.toString();
+                } catch (e) {
+                    return this.baseUrl;
+                }
+            },
+            copyUtm() {
+                navigator.clipboard.writeText(this.builtUrl);
+                this.copied = true;
+                setTimeout(() => this.copied = false, 1500);
+            }
+         }">
+        <div class="md:col-span-5 space-y-3">
+            <h2 class="text-2xl font-semibold text-slate-900">Interactive UTM builder</h2>
+            <p class="text-base text-slate-600">
+                Tag links with <code class="text-xs font-mono bg-[#F9FAFB] px-1.5 py-0.5 rounded border border-slate-200">utm_source</code>, <code class="text-xs font-mono bg-[#F9FAFB] px-1.5 py-0.5 rounded border border-slate-200">utm_medium</code>, and <code class="text-xs font-mono bg-[#F9FAFB] px-1.5 py-0.5 rounded border border-slate-200">utm_campaign</code> before shortening.
+            </p>
+        </div>
+        <div class="md:col-span-7 bg-[#F9FAFB] rounded-xl border border-slate-200 p-5 space-y-3">
+            <input type="url" x-model="baseUrl" placeholder="https://example.com/page"
+                   class="w-full h-11 rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-900 focus:border-[#4F46E5] focus:ring-0">
+            <div class="grid sm:grid-cols-3 gap-2">
+                <input type="text" x-model="source" placeholder="utm_source"
+                       class="w-full h-10 rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-900 focus:border-[#4F46E5] focus:ring-0">
+                <input type="text" x-model="medium" placeholder="utm_medium"
+                       class="w-full h-10 rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-900 focus:border-[#4F46E5] focus:ring-0">
+                <input type="text" x-model="campaign" placeholder="utm_campaign"
+                       class="w-full h-10 rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-900 focus:border-[#4F46E5] focus:ring-0">
+            </div>
+            <div class="flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2.5">
+                <span class="text-xs font-mono text-slate-700 truncate" x-text="builtUrl"></span>
+                <button type="button" @click="copyUtm()"
+                        class="px-3 py-1.5 rounded-lg bg-[#4F46E5] hover:bg-[#4338CA] text-white text-xs font-medium shrink-0">
+                    <span x-text="copied ? 'Copied' : 'Copy'">Copy</span>
+                </button>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Use Cases by Role -->
+<section class="bg-[#F9FAFB] border-b border-slate-200 py-16">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 space-y-8">
+        <h2 class="text-2xl font-semibold text-slate-900">Built for every workflow</h2>
+        <div class="grid sm:grid-cols-3 gap-5">
+            <div class="rounded-xl border border-slate-200 bg-white p-5 space-y-2">
+                <h3 class="text-base font-semibold text-slate-900">Marketing teams</h3>
+                <p class="text-sm text-slate-600">Organize campaigns with UTM presets, track QR scans, and compare referrer channels.</p>
+            </div>
+            <div class="rounded-xl border border-slate-200 bg-white p-5 space-y-2">
+                <h3 class="text-base font-semibold text-slate-900">Creators</h3>
+                <p class="text-sm text-slate-600">Publish clean <code class="text-xs font-mono">/p/&lt;slug&gt;/</code> link-in-bio pages and share downloadable QR codes.</p>
+            </div>
+            <div class="rounded-xl border border-slate-200 bg-white p-5 space-y-2">
+                <h3 class="text-base font-semibold text-slate-900">Developers</h3>
+                <p class="text-sm text-slate-600">Automate link creation and analytics exports with JWT or revocable <code class="text-xs font-mono">X-API-Key</code> tokens.</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Free vs Pro Comparison Strip -->
+<section class="bg-white border-b border-slate-200 py-16">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 space-y-8">
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+            <div>
+                <h2 class="text-2xl font-semibold text-slate-900">Simple, transparent plans</h2>
+                <p class="text-base text-slate-600 mt-1">Start free forever, or upgrade when your team grows.</p>
+            </div>
+            <a href="{% url 'pricing' %}" class="text-sm font-medium text-[#4F46E5] hover:underline">
+                Compare full plans &rarr;
+            </a>
+        </div>
+        <div class="grid sm:grid-cols-2 gap-6">
+            <div class="rounded-xl border border-slate-200 bg-[#F9FAFB] p-6 space-y-3">
+                <div class="flex items-center justify-between">
+                    <h3 class="text-lg font-semibold text-slate-900">Free</h3>
+                    <span class="text-lg font-semibold text-slate-900">₹0</span>
+                </div>
+                <p class="text-sm text-slate-600">Unlimited guest links, 15 managed links/month, tracked QR scans, and REST API keys.</p>
+            </div>
+            <div class="rounded-xl border border-[#4F46E5] bg-white p-6 space-y-3">
+                <div class="flex items-center justify-between">
+                    <h3 class="text-lg font-semibold text-slate-900">Pro</h3>
+                    <span class="text-lg font-semibold text-[#4F46E5]">₹399</span>
+                </div>
+                <p class="text-sm text-slate-600">Unlimited managed links, 100/day AI slug suggestions, campaigns, and team workspaces.</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Security & Architecture Highlights -->
+<section class="bg-[#F9FAFB] border-b border-slate-200 py-14">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="rounded-xl border border-slate-200 bg-white p-4">
+            <h3 class="text-sm font-semibold text-slate-900">SSRF protection</h3>
+            <p class="text-xs text-slate-600 mt-1">Blocks private IPs, loopback hosts, and unsafe URI schemes.</p>
+        </div>
+        <div class="rounded-xl border border-slate-200 bg-white p-4">
+            <h3 class="text-sm font-semibold text-slate-900">PostgreSQL + Redis</h3>
+            <p class="text-xs text-slate-600 mt-1">Dual-key redirect caching with atomic row-locked quotas.</p>
+        </div>
+        <div class="rounded-xl border border-slate-200 bg-white p-4">
+            <h3 class="text-sm font-semibold text-slate-900">SHA-256 API keys</h3>
+            <p class="text-xs text-slate-600 mt-1">Raw keys are shown once and never stored in plaintext.</p>
+        </div>
+        <div class="rounded-xl border border-slate-200 bg-white p-4">
+            <h3 class="text-sm font-semibold text-slate-900">HMAC billing</h3>
+            <p class="text-xs text-slate-600 mt-1">Idempotent Razorpay callbacks and signed webhook verification.</p>
+        </div>
+    </div>
+</section>
+
 <!-- FAQ Section -->
 <section class="bg-white border-b border-slate-200 py-16" x-data="{ openFaq: null }">
     <div class="max-w-3xl mx-auto px-4 sm:px-6 space-y-6">
