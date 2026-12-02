@@ -457,11 +457,11 @@
             <div>
                 <button type="button" @click="openFaq = openFaq === 3 ? null : 3"
                         class="w-full py-4 flex items-center justify-between text-left text-base font-medium text-slate-900">
-                    <span>Can I use Trimrr via REST API?</span>
+                    <span>Do short links or QR codes expire?</span>
                     <span class="material-symbols-outlined text-slate-500 text-lg" x-text="openFaq === 3 ? 'expand_less' : 'expand_more'">expand_more</span>
                 </button>
                 <p x-show="openFaq === 3" x-cloak class="pb-4 text-sm text-slate-600">
-                    Yes. Authenticated users can create revocable X-API-Key tokens in Settings or use JWT authentication.
+                    No—links stay active indefinitely unless you choose to set an expiration date or deactivate them from your dashboard.
                 </p>
             </div>
         </div>
