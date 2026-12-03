@@ -21,6 +21,32 @@ Features unlimited guest links, tracked `/q/<code>/` QR scans, `/p/<slug>/` link
 
 ---
 
+## 📸 Visual Showcase & Previews
+
+<div align="center">
+  <h3>Desktop Hero &amp; Live Shortener</h3>
+  <img src="./docs/images/trimrr_hero_preview.png" alt="Trimrr Desktop Hero" width="92%" style="border-radius: 12px; box-shadow: 0 12px 32px rgba(0,0,0,0.25);"/>
+</div>
+
+<br/>
+
+<div align="center">
+  <table width="100%">
+    <tr>
+      <td width="65%" align="center">
+        <h4>Features, Interactive UTM Builder &amp; REST API</h4>
+        <img src="./docs/images/trimrr_features_preview.png" alt="Trimrr Features Page" width="100%" style="border-radius: 8px;"/>
+      </td>
+      <td width="35%" align="center">
+        <h4>Mobile-First Responsive Experience</h4>
+        <img src="./docs/images/trimrr_mobile_preview.png" alt="Trimrr Mobile View" width="85%" style="border-radius: 8px;"/>
+      </td>
+    </tr>
+  </table>
+</div>
+
+---
+
 ## 🎬 Launch Video
 
 <div align="center">
