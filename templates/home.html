@@ -173,29 +173,8 @@
                 </div>
                 <span class="material-symbols-outlined text-[#4F46E5]">bar_chart</span>
             </div>
-            <div class="h-40 flex items-end gap-2 mb-5">
-                <template x-if="dailyStats.length > 0">
-                    <div class="w-full h-full flex items-end gap-2">
-                        <template x-for="(day, idx) in dailyStats" :key="idx">
-                            <div class="flex-1 bg-white hover:bg-[#4F46E5] rounded-t transition-colors cursor-pointer relative group"
-                                 :style="`height: ${Math.max(8, Math.round((day.count / Math.max(1, maxClicks)) * 100))}%`">
-                                <div class="opacity-0 group-hover:opacity-100 absolute -top-8 left-1/2 -translate-x-1/2 bg-slate-900 text-white text-[11px] px-2 py-0.5 rounded whitespace-nowrap"
-                                     x-text="`${day.count} click${day.count === 1 ? '' : 's'}`"></div>
-                            </div>
-                        </template>
-                    </div>
-                </template>
-                <template x-if="dailyStats.length === 0">
-                    <div class="w-full h-full flex items-end gap-2">
-                        <div class="flex-1 bg-slate-100 rounded-t h-[15%]"></div>
-                        <div class="flex-1 bg-slate-100 rounded-t h-[30%]"></div>
-                        <div class="flex-1 bg-slate-100 rounded-t h-[45%]"></div>
-                        <div class="flex-1 bg-slate-100 rounded-t h-[65%]"></div>
-                        <div class="flex-1 bg-slate-100 rounded-t h-[40%]"></div>
-                        <div class="flex-1 bg-slate-100 rounded-t h-[25%]"></div>
-                        <div class="flex-1 bg-slate-100 rounded-t h-[15%]"></div>
-                    </div>
-                </template>
+            <div class="h-44 mb-5">
+                <canvas id="home-clicks-chart"></canvas>
             </div>
             {% include 'partials/home_stats.html' %}
         </div>
