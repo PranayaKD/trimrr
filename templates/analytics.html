@@ -34,7 +34,17 @@
                 </button>
             </div>
         </div>
-        <div class="flex items-center gap-3">
+        <div class="flex items-center gap-3 flex-wrap">
+            <a href="{% url 'link_analytics_export' slug %}?format=csv"
+               class="bg-surface-container text-on-surface px-4 py-3 rounded-xl text-sm font-bold hover:bg-surface-container-high transition-all flex items-center gap-2">
+                <span class="material-symbols-outlined text-lg">download</span>
+                Export CSV
+            </a>
+            <a href="{% url 'link_analytics_export' slug %}?format=json"
+               class="bg-surface-container text-on-surface px-4 py-3 rounded-xl text-sm font-bold hover:bg-surface-container-high transition-all flex items-center gap-2">
+                <span class="material-symbols-outlined text-lg">data_object</span>
+                Export JSON
+            </a>
             <a href="{% url 'qr_generator' %}?url={{ request.scheme }}://{{ request.get_host }}/{{ slug }}/"
                class="bg-surface-container text-on-surface px-4 py-3 rounded-xl text-sm font-bold hover:bg-surface-container-high transition-all flex items-center gap-2">
                 <span class="material-symbols-outlined text-lg">qr_code_2</span>

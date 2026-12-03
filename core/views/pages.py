@@ -278,6 +278,65 @@ class AnalyticsView(LoginRequiredMixin, View):
         return render(request, self.template_name, context)
 
 
+class AnalyticsExportView(LoginRequiredMixin, View):
+    """Export per-link click logs as CSV or JSON for the link owner."""
+
+    def get(self, request, short_code):
+        import csv
+        from django.http import HttpResponse, JsonResponse
+
+        link = get_owned_link(short_code, request.user)
+        fmt = (request.GET.get('format') or 'csv').lower()
+        clicks = link.clicks.order_by('-timestamp').values(
+            'timestamp', 'country', 'city', 'device', 'browser', 'referrer', 'source',
+        )
+
+        if fmt == 'json':
+            rows = [
+                {
+                    **row,
+                    'timestamp': row['timestamp'].isoformat() if row['timestamp'] else None,
+                }
+                for row in clicks
+            ]
+            response = JsonResponse({'short_code': link.short_code, 'clicks': rows})
+            response['Content-Disposition'] = f'attachment; filename="{link.short_code}-analytics.json"'
+            return response
+
+        response = HttpResponse(content_type='text/csv')
+        response['Content-Disposition'] = f'attachment; filename="{link.short_code}-analytics.csv"'
+        writer = csv.writer(response)
+        writer.writerow(['timestamp', 'country', 'city', 'device', 'browser', 'referrer', 'source'])
+        for row in clicks:
+            writer.writerow([
+                row['timestamp'].isoformat() if row['timestamp'] else '',
+                row['country'] or '',
+                row['city'] or '',
+                row['device'] or '',
+                row['browser'] or '',
+                row['referrer'] or '',
+                row['source'] or '',
+            ])
+        return response
+
+
+class LinkHealthCheckView(LoginRequiredMixin, View):
+    """On-demand destination health check for a link owned by the current user."""
+
+    def post(self, request, short_code):
+        from django.http import JsonResponse
+        from core.services.health import update_link_health
+
+        link = get_owned_link(short_code, request.user)
+        update_link_health(link)
+        return JsonResponse({
+            'short_code': link.short_code,
+            'health_status': link.health_status,
+            'health_status_code': link.health_status_code,
+            'last_health_check': link.last_health_check.isoformat() if link.last_health_check else None,
+        })
+
+
 class PricingView(View):
     template_name = 'pricing.html'
 

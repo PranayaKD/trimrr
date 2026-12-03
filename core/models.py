@@ -25,6 +25,17 @@ class ShortenedLink(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
     expires_at = models.DateTimeField(null=True, blank=True)
     is_active = models.BooleanField(default=True)
+    health_status = models.CharField(
+        max_length=16,
+        choices=[
+            ('unknown', 'Unknown'),
+            ('healthy', 'Healthy'),
+            ('broken', 'Broken'),
+        ],
+        default='unknown',
+    )
+    health_status_code = models.PositiveSmallIntegerField(null=True, blank=True)
+    last_health_check = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         ordering = ['-created_at']
