@@ -122,7 +122,7 @@
                 <a href="{% url 'home' %}" class="text-2xl font-bold tracking-tighter text-[#0F172A]">Trimrr</a>
                 <div class="hidden md:flex gap-6">
                     <a class="text-slate-600 hover:text-[#4F46E5] transition-colors font-['Inter'] tracking-tight font-medium" href="{% url 'home' %}">Home</a>
-                    <a class="text-slate-600 hover:text-[#4F46E5] transition-colors font-['Inter'] tracking-tight font-medium" href="{% url 'home' %}#features">Features</a>
+                    <a class="text-slate-600 hover:text-[#4F46E5] transition-colors font-['Inter'] tracking-tight font-medium" href="{% url 'features' %}">Features</a>
                     <a class="text-slate-600 hover:text-[#4F46E5] transition-colors font-['Inter'] tracking-tight font-medium" href="{% url 'pricing' %}">Pricing</a>
                 </div>
             </div>
@@ -164,7 +164,7 @@
 
             <div class="flex flex-col gap-4">
                 <a @click="mobileOpen = false" class="text-lg font-bold text-on-surface" href="{% url 'home' %}">Home</a>
-                <a @click="mobileOpen = false" class="text-lg font-bold text-on-surface" href="{% url 'home' %}#features">Features</a>
+                <a @click="mobileOpen = false" class="text-lg font-bold text-on-surface" href="{% url 'features' %}">Features</a>
                 <a @click="mobileOpen = false" class="text-lg font-bold text-on-surface" href="{% url 'pricing' %}">Pricing</a>
 
                 <hr class="border-outline-variant/10 my-2">

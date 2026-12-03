@@ -285,88 +285,6 @@
     </div>
 </section>
 
-<!-- Developer API Preview -->
-<section class="bg-[#F8FAFC] border-b border-slate-200 py-16">
-    <div class="max-w-5xl mx-auto px-4 sm:px-6 grid md:grid-cols-2 gap-10 items-center">
-        <div class="space-y-4">
-            <h2 class="text-2xl font-semibold text-slate-900">Built for automation &amp; REST APIs</h2>
-            <p class="text-base text-slate-600">
-                Create links, fetch analytics, and generate AI slug suggestions programmatically using JWT or revocable <code class="text-xs font-mono bg-white px-1.5 py-0.5 rounded border border-slate-200">X-API-Key</code> tokens.
-            </p>
-            <div class="pt-1">
-                <a href="{% url 'account_signup' %}"
-                   class="inline-flex items-center gap-1.5 text-sm font-medium text-[#4F46E5] hover:underline">
-                    Get your API key in Settings
-                    <span class="material-symbols-outlined text-base">arrow_forward</span>
-                </a>
-            </div>
-        </div>
-        <div class="rounded-xl border border-slate-200 bg-slate-900 text-slate-100 p-5 font-mono text-xs overflow-x-auto leading-relaxed">
-<pre>curl -X POST https://trimrr.co/api/links/ \
-  -H "X-API-Key: tm_live_your_key" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "original_url": "https://example.com/launch",
-    "custom_alias": "launch-26"
-  }'</pre>
-        </div>
-    </div>
-</section>
-
-<!-- Interactive UTM Builder Preview -->
-<section class="bg-[#F8FAFC] border-b border-slate-200 py-16">
-    <div class="max-w-5xl mx-auto px-4 sm:px-6 grid md:grid-cols-12 gap-8 items-center"
-         x-data="{
-            baseUrl: 'https://example.com/launch',
-            source: 'instagram',
-            medium: 'social',
-            campaign: 'spring_26',
-            copied: false,
-            get builtUrl() {
-                try {
-                    const u = new URL(this.baseUrl.trim() || 'https://example.com');
-                    if (this.source.trim()) u.searchParams.set('utm_source', this.source.trim());
-                    if (this.medium.trim()) u.searchParams.set('utm_medium', this.medium.trim());
-                    if (this.campaign.trim()) u.searchParams.set('utm_campaign', this.campaign.trim());
-                    return u.toString();
-                } catch (e) {
-                    return this.baseUrl;
-                }
-            },
-            copyUtm() {
-                navigator.clipboard.writeText(this.builtUrl);
-                this.copied = true;
-                setTimeout(() => this.copied = false, 1500);
-            }
-         }">
-        <div class="md:col-span-5 space-y-3">
-            <h2 class="text-2xl font-semibold text-slate-900">Interactive UTM builder</h2>
-            <p class="text-base text-slate-600">
-                Tag links with <code class="text-xs font-mono bg-[#F8FAFC] px-1.5 py-0.5 rounded border border-slate-200">utm_source</code>, <code class="text-xs font-mono bg-[#F8FAFC] px-1.5 py-0.5 rounded border border-slate-200">utm_medium</code>, and <code class="text-xs font-mono bg-[#F8FAFC] px-1.5 py-0.5 rounded border border-slate-200">utm_campaign</code> before shortening.
-            </p>
-        </div>
-        <div class="md:col-span-7 bg-[#F8FAFC] rounded-xl border border-slate-200 p-5 space-y-3">
-            <input type="url" x-model="baseUrl" placeholder="https://example.com/page"
-                   class="w-full h-11 rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-900 focus:border-[#4F46E5] focus:ring-0">
-            <div class="grid sm:grid-cols-3 gap-2">
-                <input type="text" x-model="source" placeholder="utm_source"
-                       class="w-full h-10 rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-900 focus:border-[#4F46E5] focus:ring-0">
-                <input type="text" x-model="medium" placeholder="utm_medium"
-                       class="w-full h-10 rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-900 focus:border-[#4F46E5] focus:ring-0">
-                <input type="text" x-model="campaign" placeholder="utm_campaign"
-                       class="w-full h-10 rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-900 focus:border-[#4F46E5] focus:ring-0">
-            </div>
-            <div class="flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2.5">
-                <span class="text-xs font-mono text-slate-600 truncate" x-text="builtUrl"></span>
-                <button type="button" @click="copyUtm()"
-                        class="px-3 py-1.5 rounded-lg bg-[#4F46E5] hover:bg-[#4338CA] text-white text-xs font-medium shrink-0">
-                    <span x-text="copied ? 'Copied' : 'Copy'">Copy</span>
-                </button>
-            </div>
-        </div>
-    </div>
-</section>
-
 <!-- Use Cases by Role -->
 <section class="bg-[#F8FAFC] border-b border-slate-200 py-16">
     <div class="max-w-5xl mx-auto px-4 sm:px-6 space-y-8">
@@ -378,11 +296,11 @@
             </div>
             <div class="rounded-xl border border-slate-200 bg-white p-5 space-y-2">
                 <h3 class="text-base font-semibold text-slate-900">Creators</h3>
-                <p class="text-sm text-slate-600">Publish clean <code class="text-xs font-mono">/p/&lt;slug&gt;/</code> link-in-bio pages and share downloadable QR codes.</p>
+                <p class="text-sm text-slate-600">Publish clean link-in-bio pages and share downloadable QR codes.</p>
             </div>
             <div class="rounded-xl border border-slate-200 bg-white p-5 space-y-2">
                 <h3 class="text-base font-semibold text-slate-900">Developers</h3>
-                <p class="text-sm text-slate-600">Automate link creation and analytics exports with JWT or revocable <code class="text-xs font-mono">X-API-Key</code> tokens.</p>
+                <p class="text-sm text-slate-600">Automate link creation and analytics exports with REST API keys.</p>
             </div>
         </div>
     </div>

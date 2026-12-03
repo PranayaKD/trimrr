@@ -11,6 +11,7 @@ urlpatterns = [
     path('analytics/<str:short_code>/', views.AnalyticsView.as_view(), name='link_analytics'),
     path('delete-link/<int:pk>/', views.ShortenedLinkDeleteView.as_view(), name='delete_link'),
     path('pricing/', views.PricingView.as_view(), name='pricing'),
+    path('features/', views.FeaturesView.as_view(), name='features'),
     path('create-link/', views.HomeView.as_view(), name='create_link'),
     path('qr/', views.QRGeneratorView.as_view(), name='qr_generator'),
     path('qr-image/', views.qr_image_view, name='qr_image'),

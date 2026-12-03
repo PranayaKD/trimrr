@@ -339,6 +339,13 @@ class BioPagePublicView(View):
         return render(request, 'bio_page.html', {'page': page, 'items': items})
 
 
+class FeaturesView(View):
+    """Public features showcase page (/features/)."""
+
+    def get(self, request):
+        return render(request, 'features.html')
+
+
 class ContactView(View):
     """Rate-limited contact form validating email and preventing SMTP header injection."""
 
