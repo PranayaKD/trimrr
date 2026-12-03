@@ -228,48 +228,54 @@
         </div>
 
         <div id="features-grid" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
-            <div class="rounded-xl border border-slate-200 bg-white hover:bg-white hover:-translate-y-1 hover:border-[#4F46E5]/40 hover:shadow-md p-6 space-y-3 transition-all duration-200">
+            <a href="#"
+               class="block rounded-xl border border-slate-200 bg-white hover:bg-white hover:-translate-y-1 hover:border-[#4F46E5]/40 hover:shadow-md p-6 space-y-3 transition-all duration-200 cursor-pointer">
                 <div class="h-10 w-10 rounded-xl bg-[#F8FAFC] text-slate-900 flex items-center justify-center">
                     <span class="material-symbols-outlined text-xl">all_inclusive</span>
                 </div>
                 <h3 class="text-base font-semibold text-slate-900">Unlimited guest links</h3>
                 <p class="text-sm text-slate-600">Shorten as many links as you need right from the home page without signing up.</p>
-            </div>
-            <div class="rounded-xl border border-slate-200 bg-white hover:bg-white hover:-translate-y-1 hover:border-[#4F46E5]/40 hover:shadow-md p-6 space-y-3 transition-all duration-200">
+            </a>
+            <a href="{% url 'features' %}#tracked-qr"
+               class="block rounded-xl border border-slate-200 bg-white hover:bg-white hover:-translate-y-1 hover:border-[#4F46E5]/40 hover:shadow-md p-6 space-y-3 transition-all duration-200 cursor-pointer">
                 <div class="h-10 w-10 rounded-xl bg-[#F8FAFC] text-slate-900 flex items-center justify-center">
                     <span class="material-symbols-outlined text-xl">qr_code_scanner</span>
                 </div>
                 <h3 class="text-base font-semibold text-slate-900">Tracked QR codes</h3>
                 <p class="text-sm text-slate-600">Every scan through <code class="text-xs font-mono">/q/&lt;code&gt;/</code> is logged in real time at no extra cost.</p>
-            </div>
-            <div class="rounded-xl border border-slate-200 bg-white hover:bg-white hover:-translate-y-1 hover:border-[#4F46E5]/40 hover:shadow-md p-6 space-y-3 transition-all duration-200">
+            </a>
+            <a href="{% url 'features' %}#link-in-bio"
+               class="block rounded-xl border border-slate-200 bg-white hover:bg-white hover:-translate-y-1 hover:border-[#4F46E5]/40 hover:shadow-md p-6 space-y-3 transition-all duration-200 cursor-pointer">
                 <div class="h-10 w-10 rounded-xl bg-[#F8FAFC] text-slate-900 flex items-center justify-center">
                     <span class="material-symbols-outlined text-xl">view_agenda</span>
                 </div>
                 <h3 class="text-base font-semibold text-slate-900">Link-in-bio pages</h3>
                 <p class="text-sm text-slate-600">Publish clean <code class="text-xs font-mono">/p/&lt;slug&gt;/</code> landing pages for your bio links in seconds.</p>
-            </div>
-            <div class="rounded-xl border border-slate-200 bg-white hover:bg-white hover:-translate-y-1 hover:border-[#4F46E5]/40 hover:shadow-md p-6 space-y-3 transition-all duration-200">
+            </a>
+            <a href="{% url 'features' %}#campaigns-utm"
+               class="block rounded-xl border border-slate-200 bg-white hover:bg-white hover:-translate-y-1 hover:border-[#4F46E5]/40 hover:shadow-md p-6 space-y-3 transition-all duration-200 cursor-pointer">
                 <div class="h-10 w-10 rounded-xl bg-[#F8FAFC] text-slate-900 flex items-center justify-center">
                     <span class="material-symbols-outlined text-xl">campaign</span>
                 </div>
                 <h3 class="text-base font-semibold text-slate-900">Campaigns &amp; UTM builder</h3>
                 <p class="text-sm text-slate-600">Attach reusable <code class="text-xs font-mono">utm_source</code>, <code class="text-xs font-mono">utm_medium</code>, and <code class="text-xs font-mono">utm_campaign</code> tags.</p>
-            </div>
-            <div class="rounded-xl border border-slate-200 bg-white hover:bg-white hover:-translate-y-1 hover:border-[#4F46E5]/40 hover:shadow-md p-6 space-y-3 transition-all duration-200">
+            </a>
+            <a href="{% url 'features' %}#geo-analytics"
+               class="block rounded-xl border border-slate-200 bg-white hover:bg-white hover:-translate-y-1 hover:border-[#4F46E5]/40 hover:shadow-md p-6 space-y-3 transition-all duration-200 cursor-pointer">
                 <div class="h-10 w-10 rounded-xl bg-[#F8FAFC] text-slate-900 flex items-center justify-center">
                     <span class="material-symbols-outlined text-xl">public</span>
                 </div>
                 <h3 class="text-base font-semibold text-slate-900">City &amp; country analytics</h3>
                 <p class="text-sm text-slate-600">Inspect visitor country, city, device, browser, and top referrer domains.</p>
-            </div>
-            <div class="rounded-xl border border-slate-200 bg-white hover:bg-white hover:-translate-y-1 hover:border-[#4F46E5]/40 hover:shadow-md p-6 space-y-3 transition-all duration-200">
+            </a>
+            <a href="{% url 'features' %}#branded-teams"
+               class="block rounded-xl border border-slate-200 bg-white hover:bg-white hover:-translate-y-1 hover:border-[#4F46E5]/40 hover:shadow-md p-6 space-y-3 transition-all duration-200 cursor-pointer">
                 <div class="h-10 w-10 rounded-xl bg-[#F8FAFC] text-slate-900 flex items-center justify-center">
                     <span class="material-symbols-outlined text-xl">groups</span>
                 </div>
                 <h3 class="text-base font-semibold text-slate-900">Branded links &amp; teams</h3>
                 <p class="text-sm text-slate-600">Verify branded hostnames and collaborate with role-based team workspaces.</p>
-            </div>
+            </a>
         </div>
     </div>
 </section>
