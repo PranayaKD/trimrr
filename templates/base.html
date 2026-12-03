@@ -116,14 +116,14 @@
 </head>
 <body class="bg-[#DAF1DE] text-[#051F20] antialiased">
     <!-- TopNavBar -->
-    <nav x-data="{ mobileOpen: false }" class="fixed top-0 w-full z-50 bg-[#051F20] text-[#DAF1DE] border-b border-[#163832]">
+    <nav x-data="{ mobileOpen: false }" class="fixed top-0 w-full z-50 bg-[#DAF1DE] text-[#051F20] border-b border-[#235347]/20">
         <div class="flex items-center justify-between px-6 py-4 max-w-7xl mx-auto">
             <div class="flex items-center gap-8">
-                <a href="{% url 'home' %}" class="text-2xl font-bold tracking-tighter text-white">Trimrr</a>
+                <a href="{% url 'home' %}" class="text-2xl font-bold tracking-tighter text-[#051F20]">Trimrr</a>
                 <div class="hidden md:flex gap-6">
-                    <a class="text-[#DAF1DE]/80 hover:text-white transition-colors font-['Inter'] tracking-tight" href="{% url 'home' %}">Home</a>
-                    <a class="text-[#DAF1DE]/80 hover:text-white transition-colors font-['Inter'] tracking-tight" href="{% url 'home' %}#features">Features</a>
-                    <a class="text-[#DAF1DE]/80 hover:text-white transition-colors font-['Inter'] tracking-tight" href="{% url 'pricing' %}">Pricing</a>
+                    <a class="text-[#051F20] hover:text-[#163832] transition-colors font-['Inter'] tracking-tight font-medium" href="{% url 'home' %}">Home</a>
+                    <a class="text-[#051F20] hover:text-[#163832] transition-colors font-['Inter'] tracking-tight font-medium" href="{% url 'home' %}#features">Features</a>
+                    <a class="text-[#051F20] hover:text-[#163832] transition-colors font-['Inter'] tracking-tight font-medium" href="{% url 'pricing' %}">Pricing</a>
                 </div>
             </div>
 
