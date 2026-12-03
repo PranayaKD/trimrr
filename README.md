@@ -1,7 +1,7 @@
 <div align="center">
 
 <!-- 3D Header Banner -->
-<img src="https://capsule-render.vercel.app/api?type=waving&color=gradient&customColorList=12,18,24&height=220&section=header&text=Trimrr&fontSize=68&fontColor=F8FAFC&animation=fadeIn&desc=URL%20Shortener%2C%20Tracked%20QR%20%26%20Real-Time%20Analytics%20Platform&descSize=18&descAlignY=72&descAlign=50" width="100%" alt="Trimrr Banner"/>
+<img src="https://capsule-render.vercel.app/api?type=waving&color=gradient&customColorList=12,18,24&height=220&section=header&text=Trimrr&fontSize=68&fontColor=F8FAFC&animation=fadeIn&desc=URL%20Shortener%2C%20Tracked%20QR%20and%20Real-Time%20Analytics%20Platform&descSize=18&descAlignY=72&descAlign=50" width="100%" alt="Trimrr Banner"/>
 
 [![Live Demo](https://img.shields.io/badge/Live_App-trimrr--3e02.onrender.com-4F46E5?style=for-the-badge&logo=render&logoColor=white)](https://trimrr-3e02.onrender.com/)
 [![Developer Portfolio](https://img.shields.io/badge/Developed%20by-PranayaKD-111111?style=for-the-badge&logo=googlechrome&logoColor=white)](https://pranayakd.in/)
