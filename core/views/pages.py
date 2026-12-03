@@ -183,7 +183,11 @@ class HomeView(View):
     @staticmethod
     def _get_stats_context(request=None):
         """Return cached home statistics plus recent active links for logged-in users."""
-        summary = get_home_stats_summary()
+        summary = (
+            get_dashboard_summary(request.user)
+            if request.user.is_authenticated
+            else {'total_clicks': 0, 'active_links': 0, 'daily_stats': []}
+        )
         recent_links = []
         if request and request.user.is_authenticated:
             recent_links = (
@@ -202,7 +206,9 @@ class HomeStatsView(View):
     """Public JSON endpoint serving cached home page statistics."""
 
     def get(self, request):
-        return JsonResponse(get_home_stats_summary())
+        if request.user.is_authenticated:
+            return JsonResponse(get_dashboard_summary(request.user))
+        return JsonResponse({'total_clicks': 0, 'active_links': 0, 'daily_stats': []})
 
 
 class DashboardView(LoginRequiredMixin, View):
