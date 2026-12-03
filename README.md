@@ -50,7 +50,7 @@ Features unlimited guest links, tracked `/q/<code>/` QR scans, `/p/<slug>/` link
 ## 🎬 Launch Video
 
 <div align="center">
-  <video src="https://github.com/PranayaKD/trimrr/raw/main/assets/trimrr-launch.mp4" controls="controls" width="100%"></video>
+  <img src="./assets/trimrr-launch.gif" alt="Trimrr Launch Video" width="92%" style="border-radius: 12px; box-shadow: 0 12px 32px rgba(0,0,0,0.25);"/>
 </div>
 
 ---
