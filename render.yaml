@@ -1,0 +1,40 @@
+services:
+  - type: web
+    name: trimrr-web
+    runtime: python
+    plan: free
+    buildCommand: "./build.sh"
+    startCommand: "gunicorn trimrrsite.wsgi:application --bind 0.0.0.0:$PORT --workers 2"
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.13.6"
+      - key: DEBUG
+        value: "False"
+      - key: SECRET_KEY
+        generateValue: true
+      - key: ALLOWED_HOSTS
+        value: ".onrender.com"
+      - key: DATABASE_URL
+        sync: false
+      - key: DATABASE_URL_UNPOOLED
+        sync: false
+      - key: REDIS_URL
+        sync: false
+
+  - type: cron
+    name: trimrr-link-health-check
+    runtime: python
+    schedule: "0 */6 * * *"
+    buildCommand: "pip install -r requirements.txt"
+    startCommand: "python manage.py check_link_health --limit 200"
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.13.6"
+      - key: DEBUG
+        value: "False"
+      - key: SECRET_KEY
+        sync: false
+      - key: DATABASE_URL
+        sync: false
+      - key: DATABASE_URL_UNPOOLED
+        sync: false
