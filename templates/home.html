@@ -13,24 +13,34 @@
 
         <!-- Tabbed URL Shortener + Public QR Generator -->
         <div class="mt-8 text-left" x-data="{ activeTab: 'shorten', qrUrl: '', ...homeShortener() }">
-            <div class="inline-flex rounded-xl bg-[#F8FAFC] p-1 border border-slate-200 text-sm font-medium mb-3">
+            <div class="relative inline-flex rounded-2xl bg-slate-100 p-1.5 border border-slate-200/90 shadow-inner text-sm font-semibold mb-4">
                 <button type="button" @click="activeTab = 'shorten'"
-                        :class="activeTab === 'shorten' ? 'bg-white text-slate-900 border border-slate-200' : 'text-slate-600 hover:text-slate-900'"
-                        class="px-4 py-1.5 rounded-lg inline-flex items-center gap-1.5 transition-colors">
-                    <span class="material-symbols-outlined text-base">link</span>
+                        :class="activeTab === 'shorten'
+                            ? 'bg-[#4F46E5] text-white shadow-md shadow-indigo-500/25 scale-[1.02]'
+                            : 'text-slate-600 hover:text-slate-900 hover:bg-white/70'"
+                        class="px-5 py-2 rounded-xl inline-flex items-center gap-2 transition-all duration-200 ease-out cursor-pointer">
+                    <span class="material-symbols-outlined text-[18px] transition-transform duration-200"
+                          :class="activeTab === 'shorten' ? 'scale-110' : ''">link</span>
                     Shorten link
                 </button>
                 <button type="button" @click="activeTab = 'qr'"
-                        :class="activeTab === 'qr' ? 'bg-white text-slate-900 border border-slate-200' : 'text-slate-600 hover:text-slate-900'"
-                        class="px-4 py-1.5 rounded-lg inline-flex items-center gap-1.5 transition-colors">
-                    <span class="material-symbols-outlined text-base">qr_code_2</span>
+                        :class="activeTab === 'qr'
+                            ? 'bg-[#4F46E5] text-white shadow-md shadow-indigo-500/25 scale-[1.02]'
+                            : 'text-slate-600 hover:text-slate-900 hover:bg-white/70'"
+                        class="px-5 py-2 rounded-xl inline-flex items-center gap-2 transition-all duration-200 ease-out cursor-pointer">
+                    <span class="material-symbols-outlined text-[18px] transition-transform duration-200"
+                          :class="activeTab === 'qr' ? 'scale-110' : ''">qr_code_2</span>
                     Generate QR
                 </button>
             </div>
 
             <!-- Tab 1: Shorten Link -->
-            <form x-show="activeTab === 'shorten'" action="{% url 'home' %}" method="POST"
-                  class="bg-white rounded-xl border border-slate-200 p-2 sm:flex sm:items-center sm:gap-2"
+            <form x-show="activeTab === 'shorten'"
+                  x-transition:enter="transition ease-out duration-200"
+                  x-transition:enter-start="opacity-0 translate-y-1"
+                  x-transition:enter-end="opacity-100 translate-y-0"
+                  action="{% url 'home' %}" method="POST"
+                  class="bg-white rounded-xl border border-slate-200 shadow-sm hover:shadow-md transition-shadow duration-200 p-2 sm:flex sm:items-center sm:gap-2"
                   @submit="submitting = true">
                 {% csrf_token %}
                 <input name="url" x-model="urlInput" type="url" required
