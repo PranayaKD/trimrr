@@ -2,26 +2,26 @@
 
 {% block content %}
 <!-- Hero Section (Dub.co / Trimrr Direct Minimal) -->
-<section class="bg-white border-b border-slate-200">
+<section class="bg-[#DAF1DE] border-b border-[#235347]/20">
     <div class="max-w-3xl mx-auto px-4 sm:px-6 pt-14 pb-16 text-center">
-        <h1 class="text-3xl sm:text-5xl font-semibold tracking-tight text-slate-900">
+        <h1 class="text-3xl sm:text-5xl font-semibold tracking-tight text-[#051F20]">
             Shorten any link in one click
         </h1>
-        <p class="mt-4 text-base sm:text-lg text-slate-600 max-w-xl mx-auto">
+        <p class="mt-4 text-base sm:text-lg text-[#0B2B26] max-w-xl mx-auto">
             Fast, reliable link shortening with click analytics and PNG QR codes.
         </p>
 
         <!-- Tabbed URL Shortener + Public QR Generator -->
         <div class="mt-8 text-left" x-data="{ activeTab: 'shorten', qrUrl: '', ...homeShortener() }">
-            <div class="inline-flex rounded-xl bg-[#F9FAFB] p-1 border border-slate-200 text-sm font-medium mb-3">
+            <div class="inline-flex rounded-xl bg-[#DAF1DE] p-1 border border-[#235347]/25 text-sm font-medium mb-3">
                 <button type="button" @click="activeTab = 'shorten'"
-                        :class="activeTab === 'shorten' ? 'bg-white text-slate-900 border border-slate-200' : 'text-slate-600 hover:text-slate-900'"
+                        :class="activeTab === 'shorten' ? 'bg-white text-[#051F20] border border-[#235347]/25' : 'text-[#0B2B26] hover:text-[#051F20]'"
                         class="px-4 py-1.5 rounded-lg inline-flex items-center gap-1.5 transition-colors">
                     <span class="material-symbols-outlined text-base">link</span>
                     Shorten link
                 </button>
                 <button type="button" @click="activeTab = 'qr'"
-                        :class="activeTab === 'qr' ? 'bg-white text-slate-900 border border-slate-200' : 'text-slate-600 hover:text-slate-900'"
+                        :class="activeTab === 'qr' ? 'bg-white text-[#051F20] border border-[#235347]/25' : 'text-[#0B2B26] hover:text-[#051F20]'"
                         class="px-4 py-1.5 rounded-lg inline-flex items-center gap-1.5 transition-colors">
                     <span class="material-symbols-outlined text-base">qr_code_2</span>
                     Generate QR
@@ -30,28 +30,28 @@
 
             <!-- Tab 1: Shorten Link -->
             <form x-show="activeTab === 'shorten'" action="{% url 'home' %}" method="POST"
-                  class="bg-white rounded-xl border border-slate-200 p-2 sm:flex sm:items-center sm:gap-2"
+                  class="bg-white rounded-xl border border-[#235347]/25 p-2 sm:flex sm:items-center sm:gap-2"
                   @submit="submitting = true">
                 {% csrf_token %}
                 <input name="url" x-model="urlInput" type="url" required
-                       class="w-full sm:flex-1 h-12 px-4 text-base text-slate-900 placeholder:text-slate-400 bg-transparent border-none focus:ring-0"
+                       class="w-full sm:flex-1 h-12 px-4 text-base text-[#051F20] placeholder:text-slate-400 bg-transparent border-none focus:ring-0"
                        placeholder="https://example.com/your-long-url">
                 <button type="submit"
                         :disabled="submitting"
-                        :class="submitting ? 'opacity-60 cursor-not-allowed' : 'hover:bg-[#4338CA]'"
-                        class="mt-2 sm:mt-0 w-full sm:w-auto min-h-[48px] px-6 rounded-xl bg-[#4F46E5] text-white font-medium text-base transition-colors shrink-0">
+                        :class="submitting ? 'opacity-60 cursor-not-allowed' : 'hover:bg-[#235347]'"
+                        class="mt-2 sm:mt-0 w-full sm:w-auto min-h-[48px] px-6 rounded-xl bg-[#163832] text-white font-medium text-base transition-colors shrink-0">
                     <span x-text="submitting ? 'Shortening...' : 'Shorten'">Shorten</span>
                 </button>
             </form>
 
             <!-- Tab 2: Public QR Generator (works logged-out & logged-in) -->
             <form x-show="activeTab === 'qr'" x-cloak action="{% url 'qr_generator' %}" method="GET"
-                  class="bg-white rounded-xl border border-slate-200 p-2 sm:flex sm:items-center sm:gap-2">
+                  class="bg-white rounded-xl border border-[#235347]/25 p-2 sm:flex sm:items-center sm:gap-2">
                 <input name="url" x-model="qrUrl" type="url" required
-                       class="w-full sm:flex-1 h-12 px-4 text-base text-slate-900 placeholder:text-slate-400 bg-transparent border-none focus:ring-0"
+                       class="w-full sm:flex-1 h-12 px-4 text-base text-[#051F20] placeholder:text-slate-400 bg-transparent border-none focus:ring-0"
                        placeholder="https://example.com/page-for-qr">
                 <button type="submit"
-                        class="mt-2 sm:mt-0 w-full sm:w-auto min-h-[48px] px-6 rounded-xl bg-[#4F46E5] hover:bg-[#4338CA] text-white font-medium text-base transition-colors shrink-0">
+                        class="mt-2 sm:mt-0 w-full sm:w-auto min-h-[48px] px-6 rounded-xl bg-[#163832] hover:bg-[#235347] text-white font-medium text-base transition-colors shrink-0">
                     Generate QR
                 </button>
             </form>
@@ -62,7 +62,7 @@
                 <button type="button"
                         @click="suggestAliases()"
                         :disabled="aiLoading"
-                        class="inline-flex items-center gap-1 font-medium text-[#4F46E5] hover:underline disabled:opacity-50 self-start sm:self-auto">
+                        class="inline-flex items-center gap-1 font-medium text-[#163832] hover:underline disabled:opacity-50 self-start sm:self-auto">
                     <span class="material-symbols-outlined text-sm">auto_awesome</span>
                     <span x-text="aiLoading ? 'Thinking...' : 'AI Suggest Alias'">AI Suggest Alias</span>
                 </button>
@@ -71,14 +71,14 @@
 
             {% if user.is_authenticated %}
             <div x-show="activeTab === 'shorten'" class="mt-3 grid sm:grid-cols-2 gap-2">
-                <div class="flex items-center rounded-xl border border-slate-200 bg-[#F9FAFB] px-3 h-11">
+                <div class="flex items-center rounded-xl border border-[#235347]/25 bg-[#DAF1DE] px-3 h-11">
                     <span class="text-xs font-mono text-slate-400 mr-1">{{ request.get_host }}/</span>
                     <input name="alias" x-model="aliasInput" type="text"
-                           class="w-full bg-transparent border-none focus:ring-0 text-sm text-slate-900 p-0"
+                           class="w-full bg-transparent border-none focus:ring-0 text-sm text-[#051F20] p-0"
                            placeholder="custom-alias (optional)">
                 </div>
                 <input type="text" x-model="aiHint" maxlength="200"
-                       class="w-full rounded-xl border border-slate-200 bg-[#F9FAFB] px-3 h-11 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#4F46E5] focus:ring-0"
+                       class="w-full rounded-xl border border-[#235347]/25 bg-[#DAF1DE] px-3 h-11 text-sm text-[#051F20] placeholder:text-slate-400 focus:border-[#163832] focus:ring-0"
                        placeholder="Optional AI hint (e.g. product launch)">
                 <input type="hidden" name="title" x-model="titleInput">
             </div>
@@ -88,7 +88,7 @@
                 <template x-for="slug in aiSuggestions" :key="slug">
                     <button type="button"
                             @click="applySuggestion(slug)"
-                            class="px-2.5 py-1 rounded-full border border-indigo-200 bg-indigo-50 hover:bg-[#4F46E5] text-[#4F46E5] hover:text-white text-xs font-mono font-medium transition-colors">
+                            class="px-2.5 py-1 rounded-full border border-indigo-200 bg-indigo-50 hover:bg-[#163832] text-[#163832] hover:text-white text-xs font-mono font-medium transition-colors">
                         <span x-text="slug"></span>
                     </button>
                 </template>
@@ -97,12 +97,12 @@
 
             <!-- Result Card -->
             {% if short_url %}
-            <div class="mt-6 bg-white rounded-xl border border-slate-200 p-5 space-y-4">
+            <div class="mt-6 bg-white rounded-xl border border-[#235347]/25 p-5 space-y-4">
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                     <div class="min-w-0">
                         <a href="{{ short_url }}" target="_blank" rel="noopener noreferrer"
                            id="shortened-url"
-                           class="text-xl font-bold text-slate-900 hover:text-[#4F46E5] truncate block">
+                           class="text-xl font-bold text-[#051F20] hover:text-[#163832] truncate block">
                             {{ short_url|cut:"http://"|cut:"https://" }}
                         </a>
                         <p class="text-sm text-slate-500 truncate mt-0.5">{{ original_url|default:short_url }}</p>
@@ -111,21 +111,21 @@
                         <button type="button"
                                 data-copy-url="{{ short_url }}"
                                 @click="window.trimrr.copyFromDataset($el)"
-                                class="h-11 px-4 rounded-xl bg-[#4F46E5] hover:bg-[#4338CA] text-white text-sm font-medium transition-colors">
+                                class="h-11 px-4 rounded-xl bg-[#163832] hover:bg-[#235347] text-white text-sm font-medium transition-colors">
                             Copy
                         </button>
                         <a href="{% url 'qr_generator' %}?url={{ short_url|urlencode }}"
-                           class="h-11 px-3.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-sm font-medium inline-flex items-center gap-1.5">
+                           class="h-11 px-3.5 rounded-xl border border-[#235347]/25 bg-white hover:bg-slate-50 text-[#0B2B26] text-sm font-medium inline-flex items-center gap-1.5">
                             <span class="material-symbols-outlined text-base">qr_code_2</span>
                             QR
                         </a>
                     </div>
                 </div>
                 {% if not user.is_authenticated %}
-                <div class="rounded-xl bg-[#F9FAFB] border border-slate-200 px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                    <span class="text-sm text-slate-700">Want to see who clicks? Create a free account.</span>
+                <div class="rounded-xl bg-[#DAF1DE] border border-[#235347]/25 px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <span class="text-sm text-[#0B2B26]">Want to see who clicks? Create a free account.</span>
                     <a href="{% url 'account_signup' %}"
-                       class="px-4 py-2 rounded-xl bg-[#4F46E5] hover:bg-[#4338CA] text-white text-sm font-medium text-center transition-colors">
+                       class="px-4 py-2 rounded-xl bg-[#163832] hover:bg-[#235347] text-white text-sm font-medium text-center transition-colors">
                         Sign up
                     </a>
                 </div>
@@ -136,20 +136,20 @@
 
         <!-- 3 Short Feature Items -->
         <div class="mt-14 grid sm:grid-cols-3 gap-5 text-left">
-            <div class="rounded-xl border border-slate-200 bg-[#F9FAFB] p-5">
-                <span class="material-symbols-outlined text-[#4F46E5] text-xl">bolt</span>
-                <h3 class="mt-3 text-base font-semibold text-slate-900">Fast links</h3>
-                <p class="mt-1 text-sm text-slate-600">Redis-cached redirects backed by PostgreSQL.</p>
+            <div class="rounded-xl border border-[#235347]/30 bg-[#8EB69B] p-5">
+                <span class="material-symbols-outlined text-[#163832] text-xl">bolt</span>
+                <h3 class="mt-3 text-base font-semibold text-[#051F20]">Fast links</h3>
+                <p class="mt-1 text-sm text-[#0B2B26]">Redis-cached redirects backed by PostgreSQL.</p>
             </div>
-            <div class="rounded-xl border border-slate-200 bg-[#F9FAFB] p-5">
-                <span class="material-symbols-outlined text-[#4F46E5] text-xl">bar_chart</span>
-                <h3 class="mt-3 text-base font-semibold text-slate-900">Click analytics</h3>
-                <p class="mt-1 text-sm text-slate-600">Track daily clicks, devices, browsers, and referrers.</p>
+            <div class="rounded-xl border border-[#235347]/30 bg-[#8EB69B] p-5">
+                <span class="material-symbols-outlined text-[#163832] text-xl">bar_chart</span>
+                <h3 class="mt-3 text-base font-semibold text-[#051F20]">Click analytics</h3>
+                <p class="mt-1 text-sm text-[#0B2B26]">Track daily clicks, devices, browsers, and referrers.</p>
             </div>
-            <div class="rounded-xl border border-slate-200 bg-[#F9FAFB] p-5">
-                <span class="material-symbols-outlined text-[#4F46E5] text-xl">qr_code_2</span>
-                <h3 class="mt-3 text-base font-semibold text-slate-900">QR codes</h3>
-                <p class="mt-1 text-sm text-slate-600">Generate and download PNG QR codes without signing in.</p>
+            <div class="rounded-xl border border-[#235347]/30 bg-[#8EB69B] p-5">
+                <span class="material-symbols-outlined text-[#163832] text-xl">qr_code_2</span>
+                <h3 class="mt-3 text-base font-semibold text-[#051F20]">QR codes</h3>
+                <p class="mt-1 text-sm text-[#0B2B26]">Generate and download PNG QR codes without signing in.</p>
             </div>
         </div>
     </div>
@@ -157,10 +157,10 @@
 
 <!-- Live 7-Day Click Activity + How It Works -->
 {{ daily_stats|json_script:"home-daily-stats-seed" }}
-<section class="bg-[#F9FAFB] border-b border-slate-200 py-16">
+<section class="bg-[#DAF1DE] border-b border-[#235347]/25 py-16">
     <div class="max-w-5xl mx-auto px-4 sm:px-6 grid md:grid-cols-2 gap-10 items-center">
         <!-- Live Chart Card -->
-        <div class="bg-white rounded-xl border border-slate-200 p-6"
+        <div class="bg-white rounded-xl border border-[#235347]/25 p-6"
              x-data="homeStatsPoller()"
              x-init="start()"
              data-total-clicks="{{ total_clicks_formatted|default:'0' }}"
@@ -168,16 +168,16 @@
              data-max-clicks="{{ max_clicks|default:1 }}">
             <div class="flex items-center justify-between mb-6">
                 <div>
-                    <h2 class="text-base font-semibold text-slate-900">7-day click activity</h2>
+                    <h2 class="text-base font-semibold text-[#051F20]">7-day click activity</h2>
                     <p class="text-xs text-slate-500">Live platform summary</p>
                 </div>
-                <span class="material-symbols-outlined text-[#4F46E5]">bar_chart</span>
+                <span class="material-symbols-outlined text-[#163832]">bar_chart</span>
             </div>
             <div class="h-40 flex items-end gap-2 mb-5">
                 <template x-if="dailyStats.length > 0">
                     <div class="w-full h-full flex items-end gap-2">
                         <template x-for="(day, idx) in dailyStats" :key="idx">
-                            <div class="flex-1 bg-indigo-100 hover:bg-[#4F46E5] rounded-t transition-colors cursor-pointer relative group"
+                            <div class="flex-1 bg-[#8EB69B] hover:bg-[#163832] rounded-t transition-colors cursor-pointer relative group"
                                  :style="`height: ${Math.max(8, Math.round((day.count / Math.max(1, maxClicks)) * 100))}%`">
                                 <div class="opacity-0 group-hover:opacity-100 absolute -top-8 left-1/2 -translate-x-1/2 bg-slate-900 text-white text-[11px] px-2 py-0.5 rounded whitespace-nowrap"
                                      x-text="`${day.count} click${day.count === 1 ? '' : 's'}`"></div>
@@ -202,27 +202,27 @@
 
         <!-- How it works -->
         <div class="space-y-6">
-            <h2 class="text-2xl font-semibold text-slate-900">How Trimrr works</h2>
+            <h2 class="text-2xl font-semibold text-[#051F20]">How Trimrr works</h2>
             <div class="space-y-4">
                 <div class="flex gap-3">
-                    <span class="h-7 w-7 rounded-full bg-indigo-50 text-[#4F46E5] text-xs font-semibold flex items-center justify-center shrink-0">1</span>
+                    <span class="h-7 w-7 rounded-full bg-[#DAF1DE] text-[#051F20] text-xs font-semibold flex items-center justify-center shrink-0">1</span>
                     <div>
-                        <h3 class="text-sm font-semibold text-slate-900">Paste any public URL</h3>
-                        <p class="text-sm text-slate-600">Shorten links immediately or switch to the QR tab to generate a PNG code.</p>
+                        <h3 class="text-sm font-semibold text-[#051F20]">Paste any public URL</h3>
+                        <p class="text-sm text-[#0B2B26]">Shorten links immediately or switch to the QR tab to generate a PNG code.</p>
                     </div>
                 </div>
                 <div class="flex gap-3">
-                    <span class="h-7 w-7 rounded-full bg-indigo-50 text-[#4F46E5] text-xs font-semibold flex items-center justify-center shrink-0">2</span>
+                    <span class="h-7 w-7 rounded-full bg-[#DAF1DE] text-[#051F20] text-xs font-semibold flex items-center justify-center shrink-0">2</span>
                     <div>
-                        <h3 class="text-sm font-semibold text-slate-900">Share anywhere</h3>
-                        <p class="text-sm text-slate-600">Copy your short link or download the QR code for docs, slides, or campaigns.</p>
+                        <h3 class="text-sm font-semibold text-[#051F20]">Share anywhere</h3>
+                        <p class="text-sm text-[#0B2B26]">Copy your short link or download the QR code for docs, slides, or campaigns.</p>
                     </div>
                 </div>
                 <div class="flex gap-3">
-                    <span class="h-7 w-7 rounded-full bg-indigo-50 text-[#4F46E5] text-xs font-semibold flex items-center justify-center shrink-0">3</span>
+                    <span class="h-7 w-7 rounded-full bg-[#DAF1DE] text-[#051F20] text-xs font-semibold flex items-center justify-center shrink-0">3</span>
                     <div>
-                        <h3 class="text-sm font-semibold text-slate-900">Inspect real-time clicks</h3>
-                        <p class="text-sm text-slate-600">Create a free account to manage links, set expiration dates, and view analytics.</p>
+                        <h3 class="text-sm font-semibold text-[#051F20]">Inspect real-time clicks</h3>
+                        <p class="text-sm text-[#0B2B26]">Create a free account to manage links, set expiration dates, and view analytics.</p>
                     </div>
                 </div>
             </div>
@@ -231,77 +231,77 @@
 </section>
 
 <!-- Full Platform Capabilities -->
-<section id="features" class="bg-white border-b border-slate-200 py-16">
+<section id="features" class="bg-[#DAF1DE] border-b border-[#235347]/20 py-16">
     <div class="max-w-5xl mx-auto px-4 sm:px-6 space-y-10">
         <div class="max-w-2xl space-y-2">
-            <h2 class="text-2xl font-semibold text-slate-900">Everything you need in one link platform</h2>
-            <p class="text-base text-slate-600">Built for creators, marketing teams, and developers.</p>
+            <h2 class="text-2xl font-semibold text-[#051F20]">Everything you need in one link platform</h2>
+            <p class="text-base text-[#0B2B26]">Built for creators, marketing teams, and developers.</p>
         </div>
 
         <div id="features-grid" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
-            <div class="rounded-xl border border-slate-200 bg-[#F9FAFB] hover:bg-white hover:-translate-y-1 hover:border-[#4F46E5]/40 hover:shadow-md p-6 space-y-3 transition-all duration-200">
-                <div class="h-10 w-10 rounded-xl bg-indigo-50 text-[#4F46E5] flex items-center justify-center">
+            <div class="rounded-xl border border-[#235347]/30 bg-[#8EB69B] hover:bg-[#8EB69B]/90 hover:-translate-y-1 hover:border-[#163832]/40 hover:shadow-md p-6 space-y-3 transition-all duration-200">
+                <div class="h-10 w-10 rounded-xl bg-[#DAF1DE] text-[#051F20] flex items-center justify-center">
                     <span class="material-symbols-outlined text-xl">all_inclusive</span>
                 </div>
-                <h3 class="text-base font-semibold text-slate-900">Unlimited guest links</h3>
-                <p class="text-sm text-slate-600">Shorten as many links as you need right from the home page without signing up.</p>
+                <h3 class="text-base font-semibold text-[#051F20]">Unlimited guest links</h3>
+                <p class="text-sm text-[#0B2B26]">Shorten as many links as you need right from the home page without signing up.</p>
             </div>
-            <div class="rounded-xl border border-slate-200 bg-[#F9FAFB] hover:bg-white hover:-translate-y-1 hover:border-[#4F46E5]/40 hover:shadow-md p-6 space-y-3 transition-all duration-200">
-                <div class="h-10 w-10 rounded-xl bg-indigo-50 text-[#4F46E5] flex items-center justify-center">
+            <div class="rounded-xl border border-[#235347]/30 bg-[#8EB69B] hover:bg-[#8EB69B]/90 hover:-translate-y-1 hover:border-[#163832]/40 hover:shadow-md p-6 space-y-3 transition-all duration-200">
+                <div class="h-10 w-10 rounded-xl bg-[#DAF1DE] text-[#051F20] flex items-center justify-center">
                     <span class="material-symbols-outlined text-xl">qr_code_scanner</span>
                 </div>
-                <h3 class="text-base font-semibold text-slate-900">Tracked QR codes</h3>
-                <p class="text-sm text-slate-600">Every scan through <code class="text-xs font-mono">/q/&lt;code&gt;/</code> is logged in real time at no extra cost.</p>
+                <h3 class="text-base font-semibold text-[#051F20]">Tracked QR codes</h3>
+                <p class="text-sm text-[#0B2B26]">Every scan through <code class="text-xs font-mono">/q/&lt;code&gt;/</code> is logged in real time at no extra cost.</p>
             </div>
-            <div class="rounded-xl border border-slate-200 bg-[#F9FAFB] hover:bg-white hover:-translate-y-1 hover:border-[#4F46E5]/40 hover:shadow-md p-6 space-y-3 transition-all duration-200">
-                <div class="h-10 w-10 rounded-xl bg-indigo-50 text-[#4F46E5] flex items-center justify-center">
+            <div class="rounded-xl border border-[#235347]/30 bg-[#8EB69B] hover:bg-[#8EB69B]/90 hover:-translate-y-1 hover:border-[#163832]/40 hover:shadow-md p-6 space-y-3 transition-all duration-200">
+                <div class="h-10 w-10 rounded-xl bg-[#DAF1DE] text-[#051F20] flex items-center justify-center">
                     <span class="material-symbols-outlined text-xl">view_agenda</span>
                 </div>
-                <h3 class="text-base font-semibold text-slate-900">Link-in-bio pages</h3>
-                <p class="text-sm text-slate-600">Publish clean <code class="text-xs font-mono">/p/&lt;slug&gt;/</code> landing pages for your bio links in seconds.</p>
+                <h3 class="text-base font-semibold text-[#051F20]">Link-in-bio pages</h3>
+                <p class="text-sm text-[#0B2B26]">Publish clean <code class="text-xs font-mono">/p/&lt;slug&gt;/</code> landing pages for your bio links in seconds.</p>
             </div>
-            <div class="rounded-xl border border-slate-200 bg-[#F9FAFB] hover:bg-white hover:-translate-y-1 hover:border-[#4F46E5]/40 hover:shadow-md p-6 space-y-3 transition-all duration-200">
-                <div class="h-10 w-10 rounded-xl bg-indigo-50 text-[#4F46E5] flex items-center justify-center">
+            <div class="rounded-xl border border-[#235347]/30 bg-[#8EB69B] hover:bg-[#8EB69B]/90 hover:-translate-y-1 hover:border-[#163832]/40 hover:shadow-md p-6 space-y-3 transition-all duration-200">
+                <div class="h-10 w-10 rounded-xl bg-[#DAF1DE] text-[#051F20] flex items-center justify-center">
                     <span class="material-symbols-outlined text-xl">campaign</span>
                 </div>
-                <h3 class="text-base font-semibold text-slate-900">Campaigns &amp; UTM builder</h3>
-                <p class="text-sm text-slate-600">Attach reusable <code class="text-xs font-mono">utm_source</code>, <code class="text-xs font-mono">utm_medium</code>, and <code class="text-xs font-mono">utm_campaign</code> tags.</p>
+                <h3 class="text-base font-semibold text-[#051F20]">Campaigns &amp; UTM builder</h3>
+                <p class="text-sm text-[#0B2B26]">Attach reusable <code class="text-xs font-mono">utm_source</code>, <code class="text-xs font-mono">utm_medium</code>, and <code class="text-xs font-mono">utm_campaign</code> tags.</p>
             </div>
-            <div class="rounded-xl border border-slate-200 bg-[#F9FAFB] hover:bg-white hover:-translate-y-1 hover:border-[#4F46E5]/40 hover:shadow-md p-6 space-y-3 transition-all duration-200">
-                <div class="h-10 w-10 rounded-xl bg-indigo-50 text-[#4F46E5] flex items-center justify-center">
+            <div class="rounded-xl border border-[#235347]/30 bg-[#8EB69B] hover:bg-[#8EB69B]/90 hover:-translate-y-1 hover:border-[#163832]/40 hover:shadow-md p-6 space-y-3 transition-all duration-200">
+                <div class="h-10 w-10 rounded-xl bg-[#DAF1DE] text-[#051F20] flex items-center justify-center">
                     <span class="material-symbols-outlined text-xl">public</span>
                 </div>
-                <h3 class="text-base font-semibold text-slate-900">City &amp; country analytics</h3>
-                <p class="text-sm text-slate-600">Inspect visitor country, city, device, browser, and top referrer domains.</p>
+                <h3 class="text-base font-semibold text-[#051F20]">City &amp; country analytics</h3>
+                <p class="text-sm text-[#0B2B26]">Inspect visitor country, city, device, browser, and top referrer domains.</p>
             </div>
-            <div class="rounded-xl border border-slate-200 bg-[#F9FAFB] hover:bg-white hover:-translate-y-1 hover:border-[#4F46E5]/40 hover:shadow-md p-6 space-y-3 transition-all duration-200">
-                <div class="h-10 w-10 rounded-xl bg-indigo-50 text-[#4F46E5] flex items-center justify-center">
+            <div class="rounded-xl border border-[#235347]/30 bg-[#8EB69B] hover:bg-[#8EB69B]/90 hover:-translate-y-1 hover:border-[#163832]/40 hover:shadow-md p-6 space-y-3 transition-all duration-200">
+                <div class="h-10 w-10 rounded-xl bg-[#DAF1DE] text-[#051F20] flex items-center justify-center">
                     <span class="material-symbols-outlined text-xl">groups</span>
                 </div>
-                <h3 class="text-base font-semibold text-slate-900">Branded links &amp; teams</h3>
-                <p class="text-sm text-slate-600">Verify branded hostnames and collaborate with role-based team workspaces.</p>
+                <h3 class="text-base font-semibold text-[#051F20]">Branded links &amp; teams</h3>
+                <p class="text-sm text-[#0B2B26]">Verify branded hostnames and collaborate with role-based team workspaces.</p>
             </div>
         </div>
     </div>
 </section>
 
 <!-- Developer API Preview -->
-<section class="bg-[#F9FAFB] border-b border-slate-200 py-16">
+<section class="bg-[#DAF1DE] border-b border-[#235347]/25 py-16">
     <div class="max-w-5xl mx-auto px-4 sm:px-6 grid md:grid-cols-2 gap-10 items-center">
         <div class="space-y-4">
-            <h2 class="text-2xl font-semibold text-slate-900">Built for automation &amp; REST APIs</h2>
-            <p class="text-base text-slate-600">
-                Create links, fetch analytics, and generate AI slug suggestions programmatically using JWT or revocable <code class="text-xs font-mono bg-white px-1.5 py-0.5 rounded border border-slate-200">X-API-Key</code> tokens.
+            <h2 class="text-2xl font-semibold text-[#051F20]">Built for automation &amp; REST APIs</h2>
+            <p class="text-base text-[#0B2B26]">
+                Create links, fetch analytics, and generate AI slug suggestions programmatically using JWT or revocable <code class="text-xs font-mono bg-white px-1.5 py-0.5 rounded border border-[#235347]/25">X-API-Key</code> tokens.
             </p>
             <div class="pt-1">
                 <a href="{% url 'account_signup' %}"
-                   class="inline-flex items-center gap-1.5 text-sm font-medium text-[#4F46E5] hover:underline">
+                   class="inline-flex items-center gap-1.5 text-sm font-medium text-[#163832] hover:underline">
                     Get your API key in Settings
                     <span class="material-symbols-outlined text-base">arrow_forward</span>
                 </a>
             </div>
         </div>
-        <div class="rounded-xl border border-slate-200 bg-slate-900 text-slate-100 p-5 font-mono text-xs overflow-x-auto leading-relaxed">
+        <div class="rounded-xl border border-[#235347]/25 bg-slate-900 text-slate-100 p-5 font-mono text-xs overflow-x-auto leading-relaxed">
 <pre>curl -X POST https://trimrr.co/api/links/ \
   -H "X-API-Key: tm_live_your_key" \
   -H "Content-Type: application/json" \
@@ -314,7 +314,7 @@
 </section>
 
 <!-- Interactive UTM Builder Preview -->
-<section class="bg-white border-b border-slate-200 py-16">
+<section class="bg-[#DAF1DE] border-b border-[#235347]/20 py-16">
     <div class="max-w-5xl mx-auto px-4 sm:px-6 grid md:grid-cols-12 gap-8 items-center"
          x-data="{
             baseUrl: 'https://example.com/launch',
@@ -340,26 +340,26 @@
             }
          }">
         <div class="md:col-span-5 space-y-3">
-            <h2 class="text-2xl font-semibold text-slate-900">Interactive UTM builder</h2>
-            <p class="text-base text-slate-600">
-                Tag links with <code class="text-xs font-mono bg-[#F9FAFB] px-1.5 py-0.5 rounded border border-slate-200">utm_source</code>, <code class="text-xs font-mono bg-[#F9FAFB] px-1.5 py-0.5 rounded border border-slate-200">utm_medium</code>, and <code class="text-xs font-mono bg-[#F9FAFB] px-1.5 py-0.5 rounded border border-slate-200">utm_campaign</code> before shortening.
+            <h2 class="text-2xl font-semibold text-[#051F20]">Interactive UTM builder</h2>
+            <p class="text-base text-[#0B2B26]">
+                Tag links with <code class="text-xs font-mono bg-[#DAF1DE] px-1.5 py-0.5 rounded border border-[#235347]/25">utm_source</code>, <code class="text-xs font-mono bg-[#DAF1DE] px-1.5 py-0.5 rounded border border-[#235347]/25">utm_medium</code>, and <code class="text-xs font-mono bg-[#DAF1DE] px-1.5 py-0.5 rounded border border-[#235347]/25">utm_campaign</code> before shortening.
             </p>
         </div>
-        <div class="md:col-span-7 bg-[#F9FAFB] rounded-xl border border-slate-200 p-5 space-y-3">
+        <div class="md:col-span-7 bg-[#DAF1DE] rounded-xl border border-[#235347]/25 p-5 space-y-3">
             <input type="url" x-model="baseUrl" placeholder="https://example.com/page"
-                   class="w-full h-11 rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-900 focus:border-[#4F46E5] focus:ring-0">
+                   class="w-full h-11 rounded-xl border border-[#235347]/25 bg-white px-3 text-sm text-[#051F20] focus:border-[#163832] focus:ring-0">
             <div class="grid sm:grid-cols-3 gap-2">
                 <input type="text" x-model="source" placeholder="utm_source"
-                       class="w-full h-10 rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-900 focus:border-[#4F46E5] focus:ring-0">
+                       class="w-full h-10 rounded-xl border border-[#235347]/25 bg-white px-3 text-sm text-[#051F20] focus:border-[#163832] focus:ring-0">
                 <input type="text" x-model="medium" placeholder="utm_medium"
-                       class="w-full h-10 rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-900 focus:border-[#4F46E5] focus:ring-0">
+                       class="w-full h-10 rounded-xl border border-[#235347]/25 bg-white px-3 text-sm text-[#051F20] focus:border-[#163832] focus:ring-0">
                 <input type="text" x-model="campaign" placeholder="utm_campaign"
-                       class="w-full h-10 rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-900 focus:border-[#4F46E5] focus:ring-0">
+                       class="w-full h-10 rounded-xl border border-[#235347]/25 bg-white px-3 text-sm text-[#051F20] focus:border-[#163832] focus:ring-0">
             </div>
-            <div class="flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2.5">
-                <span class="text-xs font-mono text-slate-700 truncate" x-text="builtUrl"></span>
+            <div class="flex items-center justify-between gap-2 rounded-xl border border-[#235347]/25 bg-white px-3 py-2.5">
+                <span class="text-xs font-mono text-[#0B2B26] truncate" x-text="builtUrl"></span>
                 <button type="button" @click="copyUtm()"
-                        class="px-3 py-1.5 rounded-lg bg-[#4F46E5] hover:bg-[#4338CA] text-white text-xs font-medium shrink-0">
+                        class="px-3 py-1.5 rounded-lg bg-[#163832] hover:bg-[#235347] text-white text-xs font-medium shrink-0">
                     <span x-text="copied ? 'Copied' : 'Copy'">Copy</span>
                 </button>
             </div>
@@ -368,59 +368,59 @@
 </section>
 
 <!-- Use Cases by Role -->
-<section class="bg-[#F9FAFB] border-b border-slate-200 py-16">
+<section class="bg-[#DAF1DE] border-b border-[#235347]/25 py-16">
     <div class="max-w-5xl mx-auto px-4 sm:px-6 space-y-8">
-        <h2 class="text-2xl font-semibold text-slate-900">Built for every workflow</h2>
+        <h2 class="text-2xl font-semibold text-[#051F20]">Built for every workflow</h2>
         <div class="grid sm:grid-cols-3 gap-5">
-            <div class="rounded-xl border border-slate-200 bg-white p-5 space-y-2">
-                <h3 class="text-base font-semibold text-slate-900">Marketing teams</h3>
-                <p class="text-sm text-slate-600">Organize campaigns with UTM presets, track QR scans, and compare referrer channels.</p>
+            <div class="rounded-xl border border-[#235347]/30 bg-[#8EB69B] p-5 space-y-2">
+                <h3 class="text-base font-semibold text-[#051F20]">Marketing teams</h3>
+                <p class="text-sm text-[#0B2B26]">Organize campaigns with UTM presets, track QR scans, and compare referrer channels.</p>
             </div>
-            <div class="rounded-xl border border-slate-200 bg-white p-5 space-y-2">
-                <h3 class="text-base font-semibold text-slate-900">Creators</h3>
-                <p class="text-sm text-slate-600">Publish clean <code class="text-xs font-mono">/p/&lt;slug&gt;/</code> link-in-bio pages and share downloadable QR codes.</p>
+            <div class="rounded-xl border border-[#235347]/30 bg-[#8EB69B] p-5 space-y-2">
+                <h3 class="text-base font-semibold text-[#051F20]">Creators</h3>
+                <p class="text-sm text-[#0B2B26]">Publish clean <code class="text-xs font-mono">/p/&lt;slug&gt;/</code> link-in-bio pages and share downloadable QR codes.</p>
             </div>
-            <div class="rounded-xl border border-slate-200 bg-white p-5 space-y-2">
-                <h3 class="text-base font-semibold text-slate-900">Developers</h3>
-                <p class="text-sm text-slate-600">Automate link creation and analytics exports with JWT or revocable <code class="text-xs font-mono">X-API-Key</code> tokens.</p>
+            <div class="rounded-xl border border-[#235347]/30 bg-[#8EB69B] p-5 space-y-2">
+                <h3 class="text-base font-semibold text-[#051F20]">Developers</h3>
+                <p class="text-sm text-[#0B2B26]">Automate link creation and analytics exports with JWT or revocable <code class="text-xs font-mono">X-API-Key</code> tokens.</p>
             </div>
         </div>
     </div>
 </section>
 
 <!-- Free vs Pro Comparison Strip -->
-<section class="bg-white border-b border-slate-200 py-16">
+<section class="bg-[#DAF1DE] border-b border-[#235347]/20 py-16">
     <div class="max-w-5xl mx-auto px-4 sm:px-6 space-y-8">
         <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
             <div>
-                <h2 class="text-2xl font-semibold text-slate-900">Simple, transparent plans</h2>
-                <p class="text-base text-slate-600 mt-1">Start free forever, or upgrade when your team grows.</p>
+                <h2 class="text-2xl font-semibold text-[#051F20]">Simple, transparent plans</h2>
+                <p class="text-base text-[#0B2B26] mt-1">Start free forever, or upgrade when your team grows.</p>
             </div>
-            <a href="{% url 'pricing' %}" class="text-sm font-medium text-[#4F46E5] hover:underline">
+            <a href="{% url 'pricing' %}" class="text-sm font-medium text-[#163832] hover:underline">
                 Compare full plans &rarr;
             </a>
         </div>
         <div class="grid sm:grid-cols-2 gap-6">
-            <div class="rounded-xl border border-slate-200 bg-[#F9FAFB] p-6 space-y-3">
+            <div class="rounded-xl border border-[#235347]/25 bg-[#DAF1DE] p-6 space-y-3">
                 <div class="flex items-center justify-between">
-                    <h3 class="text-lg font-semibold text-slate-900">Free</h3>
-                    <span class="text-lg font-semibold text-slate-900">₹0</span>
+                    <h3 class="text-lg font-semibold text-[#051F20]">Free</h3>
+                    <span class="text-lg font-semibold text-[#051F20]">₹0</span>
                 </div>
-                <p class="text-sm text-slate-600">Unlimited guest links, 15 managed links/month, tracked QR scans, and REST API keys.</p>
+                <p class="text-sm text-[#0B2B26]">Unlimited guest links, 15 managed links/month, tracked QR scans, and REST API keys.</p>
             </div>
-            <div class="rounded-xl border border-[#4F46E5] bg-white p-6 space-y-3">
+            <div class="rounded-xl border border-[#163832] bg-white p-6 space-y-3">
                 <div class="flex items-center justify-between">
-                    <h3 class="text-lg font-semibold text-slate-900">Pro</h3>
-                    <span class="text-lg font-semibold text-[#4F46E5]">₹399</span>
+                    <h3 class="text-lg font-semibold text-[#051F20]">Pro</h3>
+                    <span class="text-lg font-semibold text-[#163832]">₹399</span>
                 </div>
-                <p class="text-sm text-slate-600">Unlimited managed links, 100/day AI slug suggestions, campaigns, and team workspaces.</p>
+                <p class="text-sm text-[#0B2B26]">Unlimited managed links, 100/day AI slug suggestions, campaigns, and team workspaces.</p>
             </div>
         </div>
     </div>
 </section>
 
 <!-- Enterprise / Pro Low-Friction Inquiry Wizard (1 Question at a Time) -->
-<section class="bg-white border-b border-slate-200 py-16">
+<section class="bg-[#DAF1DE] border-b border-[#235347]/20 py-16">
     <div class="max-w-2xl mx-auto px-4 sm:px-6"
          x-data="{
             step: 1,
@@ -465,38 +465,38 @@
                 }
             }
          }">
-        <div class="rounded-xl border border-slate-200 bg-[#F9FAFB] p-6 sm:p-8 space-y-6">
+        <div class="rounded-xl border border-[#235347]/25 bg-[#DAF1DE] p-6 sm:p-8 space-y-6">
             <div class="flex items-center justify-between">
                 <div>
-                    <span class="text-xs font-medium text-[#4F46E5]">Pro &amp; Enterprise</span>
-                    <h2 class="text-xl sm:text-2xl font-semibold text-slate-900 mt-0.5">Get a tailored setup</h2>
+                    <span class="text-xs font-medium text-[#163832]">Pro &amp; Enterprise</span>
+                    <h2 class="text-xl sm:text-2xl font-semibold text-[#051F20] mt-0.5">Get a tailored setup</h2>
                 </div>
                 <span x-show="!sent" class="text-xs font-medium text-slate-500" x-text="`Step ${step} of 3`"></span>
             </div>
 
             <!-- Progress Bar -->
             <div x-show="!sent" class="w-full h-1.5 bg-slate-200 rounded-full overflow-hidden">
-                <div class="h-full bg-[#4F46E5] transition-all duration-300" :style="`width: ${(step / 3) * 100}%`"></div>
+                <div class="h-full bg-[#163832] transition-all duration-300" :style="`width: ${(step / 3) * 100}%`"></div>
             </div>
 
             <!-- Step 1 -->
             <div x-show="!sent && step === 1" class="space-y-3">
-                <p class="text-base font-medium text-slate-900">1. What are you looking to scale?</p>
+                <p class="text-base font-medium text-[#051F20]">1. What are you looking to scale?</p>
                 <div class="grid sm:grid-cols-2 gap-3">
                     <button type="button" @click="pickGoal('Link Volume & QR Campaigns')"
-                            class="text-left rounded-xl border border-slate-200 bg-white hover:border-[#4F46E5] p-4 text-sm font-medium text-slate-800 transition-colors">
+                            class="text-left rounded-xl border border-[#235347]/25 bg-white hover:border-[#163832] p-4 text-sm font-medium text-[#051F20] transition-colors">
                         Link volume &amp; QR campaigns
                     </button>
                     <button type="button" @click="pickGoal('Team Workspaces')"
-                            class="text-left rounded-xl border border-slate-200 bg-white hover:border-[#4F46E5] p-4 text-sm font-medium text-slate-800 transition-colors">
+                            class="text-left rounded-xl border border-[#235347]/25 bg-white hover:border-[#163832] p-4 text-sm font-medium text-[#051F20] transition-colors">
                         Team workspaces &amp; roles
                     </button>
                     <button type="button" @click="pickGoal('API & Branded Links')"
-                            class="text-left rounded-xl border border-slate-200 bg-white hover:border-[#4F46E5] p-4 text-sm font-medium text-slate-800 transition-colors">
+                            class="text-left rounded-xl border border-[#235347]/25 bg-white hover:border-[#163832] p-4 text-sm font-medium text-[#051F20] transition-colors">
                         REST API &amp; branded links
                     </button>
                     <button type="button" @click="pickGoal('All of the above')"
-                            class="text-left rounded-xl border border-slate-200 bg-white hover:border-[#4F46E5] p-4 text-sm font-medium text-slate-800 transition-colors">
+                            class="text-left rounded-xl border border-[#235347]/25 bg-white hover:border-[#163832] p-4 text-sm font-medium text-[#051F20] transition-colors">
                         All of the above
                     </button>
                 </div>
@@ -505,20 +505,20 @@
             <!-- Step 2 -->
             <div x-show="!sent && step === 2" x-cloak class="space-y-3">
                 <div class="flex items-center justify-between">
-                    <p class="text-base font-medium text-slate-900">2. Expected monthly clicks?</p>
-                    <button type="button" @click="step = 1" class="text-xs text-slate-500 hover:text-slate-800">Back</button>
+                    <p class="text-base font-medium text-[#051F20]">2. Expected monthly clicks?</p>
+                    <button type="button" @click="step = 1" class="text-xs text-slate-500 hover:text-[#051F20]">Back</button>
                 </div>
                 <div class="grid sm:grid-cols-3 gap-3">
                     <button type="button" @click="pickVolume('Under 50k / mo')"
-                            class="rounded-xl border border-slate-200 bg-white hover:border-[#4F46E5] p-4 text-sm font-medium text-slate-800 transition-colors">
+                            class="rounded-xl border border-[#235347]/25 bg-white hover:border-[#163832] p-4 text-sm font-medium text-[#051F20] transition-colors">
                         Under 50k / mo
                     </button>
                     <button type="button" @click="pickVolume('50k - 500k / mo')"
-                            class="rounded-xl border border-slate-200 bg-white hover:border-[#4F46E5] p-4 text-sm font-medium text-slate-800 transition-colors">
+                            class="rounded-xl border border-[#235347]/25 bg-white hover:border-[#163832] p-4 text-sm font-medium text-[#051F20] transition-colors">
                         50k – 500k / mo
                     </button>
                     <button type="button" @click="pickVolume('500k+ / mo')"
-                            class="rounded-xl border border-slate-200 bg-white hover:border-[#4F46E5] p-4 text-sm font-medium text-slate-800 transition-colors">
+                            class="rounded-xl border border-[#235347]/25 bg-white hover:border-[#163832] p-4 text-sm font-medium text-[#051F20] transition-colors">
                         500k+ / mo
                     </button>
                 </div>
@@ -527,64 +527,64 @@
             <!-- Step 3 -->
             <div x-show="!sent && step === 3" x-cloak class="space-y-3">
                 <div class="flex items-center justify-between">
-                    <p class="text-base font-medium text-slate-900">3. Where should we send your quote?</p>
-                    <button type="button" @click="step = 2" class="text-xs text-slate-500 hover:text-slate-800">Back</button>
+                    <p class="text-base font-medium text-[#051F20]">3. Where should we send your quote?</p>
+                    <button type="button" @click="step = 2" class="text-xs text-slate-500 hover:text-[#051F20]">Back</button>
                 </div>
                 <div class="grid sm:grid-cols-2 gap-3">
                     <input type="text" x-model="name" placeholder="Your name"
-                           class="w-full h-12 rounded-xl border border-slate-200 bg-white px-3.5 text-sm text-slate-900 focus:border-[#4F46E5] focus:ring-0">
+                           class="w-full h-12 rounded-xl border border-[#235347]/25 bg-white px-3.5 text-sm text-[#051F20] focus:border-[#163832] focus:ring-0">
                     <input type="email" x-model="email" placeholder="Work email"
-                           class="w-full h-12 rounded-xl border border-slate-200 bg-white px-3.5 text-sm text-slate-900 focus:border-[#4F46E5] focus:ring-0">
+                           class="w-full h-12 rounded-xl border border-[#235347]/25 bg-white px-3.5 text-sm text-[#051F20] focus:border-[#163832] focus:ring-0">
                 </div>
                 <p x-show="errorMsg" x-cloak class="text-xs text-red-600 font-medium" x-text="errorMsg"></p>
                 <button type="button" @click="submitInquiry()" :disabled="sending"
-                        class="w-full min-h-[48px] rounded-xl bg-[#4F46E5] hover:bg-[#4338CA] text-white font-medium text-base transition-colors disabled:opacity-60">
+                        class="w-full min-h-[48px] rounded-xl bg-[#163832] hover:bg-[#235347] text-white font-medium text-base transition-colors disabled:opacity-60">
                     <span x-text="sending ? 'Sending...' : 'Request Pro / Enterprise setup'">Request Pro / Enterprise setup</span>
                 </button>
             </div>
 
             <!-- Confirmation -->
             <div x-show="sent" x-cloak class="text-center py-4 space-y-2">
-                <span class="material-symbols-outlined text-3xl text-[#4F46E5]">check_circle</span>
-                <h3 class="text-lg font-semibold text-slate-900">Inquiry received</h3>
-                <p class="text-sm text-slate-600">We received your <span class="font-medium" x-text="goal"></span> request and will reply shortly.</p>
+                <span class="material-symbols-outlined text-3xl text-[#163832]">check_circle</span>
+                <h3 class="text-lg font-semibold text-[#051F20]">Inquiry received</h3>
+                <p class="text-sm text-[#0B2B26]">We received your <span class="font-medium" x-text="goal"></span> request and will reply shortly.</p>
             </div>
         </div>
     </div>
 </section>
 
 <!-- FAQ Section -->
-<section class="bg-white border-b border-slate-200 py-16" x-data="{ openFaq: null }">
+<section class="bg-[#DAF1DE] border-b border-[#235347]/20 py-16" x-data="{ openFaq: null }">
     <div class="max-w-3xl mx-auto px-4 sm:px-6 space-y-6">
-        <h2 class="text-2xl font-semibold text-slate-900">Frequently asked questions</h2>
-        <div class="divide-y divide-slate-200 border-t border-b border-slate-200">
+        <h2 class="text-2xl font-semibold text-[#051F20]">Frequently asked questions</h2>
+        <div class="divide-y divide-slate-200 border-t border-b border-[#235347]/25">
             <div>
                 <button type="button" @click="openFaq = openFaq === 1 ? null : 1"
-                        class="w-full py-4 flex items-center justify-between text-left text-base font-medium text-slate-900">
+                        class="w-full py-4 flex items-center justify-between text-left text-base font-medium text-[#051F20]">
                     <span>Do I need an account to shorten a link or generate a QR code?</span>
                     <span class="material-symbols-outlined text-slate-500 text-lg" x-text="openFaq === 1 ? 'expand_less' : 'expand_more'">expand_more</span>
                 </button>
-                <p x-show="openFaq === 1" x-cloak class="pb-4 text-sm text-slate-600">
+                <p x-show="openFaq === 1" x-cloak class="pb-4 text-sm text-[#0B2B26]">
                     No. You can shorten links and generate downloadable PNG QR codes right from the home page without signing up.
                 </p>
             </div>
             <div>
                 <button type="button" @click="openFaq = openFaq === 2 ? null : 2"
-                        class="w-full py-4 flex items-center justify-between text-left text-base font-medium text-slate-900">
+                        class="w-full py-4 flex items-center justify-between text-left text-base font-medium text-[#051F20]">
                     <span>What is included in the Free plan?</span>
                     <span class="material-symbols-outlined text-slate-500 text-lg" x-text="openFaq === 2 ? 'expand_less' : 'expand_more'">expand_more</span>
                 </button>
-                <p x-show="openFaq === 2" x-cloak class="pb-4 text-sm text-slate-600">
+                <p x-show="openFaq === 2" x-cloak class="pb-4 text-sm text-[#0B2B26]">
                     Free accounts include up to 15 shortened links per month, click analytics, custom aliases, QR codes, and REST API keys.
                 </p>
             </div>
             <div>
                 <button type="button" @click="openFaq = openFaq === 3 ? null : 3"
-                        class="w-full py-4 flex items-center justify-between text-left text-base font-medium text-slate-900">
+                        class="w-full py-4 flex items-center justify-between text-left text-base font-medium text-[#051F20]">
                     <span>Do short links or QR codes expire?</span>
                     <span class="material-symbols-outlined text-slate-500 text-lg" x-text="openFaq === 3 ? 'expand_less' : 'expand_more'">expand_more</span>
                 </button>
-                <p x-show="openFaq === 3" x-cloak class="pb-4 text-sm text-slate-600">
+                <p x-show="openFaq === 3" x-cloak class="pb-4 text-sm text-[#0B2B26]">
                     No—links stay active indefinitely unless you choose to set an expiration date or deactivate them from your dashboard.
                 </p>
             </div>
@@ -593,24 +593,24 @@
 </section>
 
 <!-- Bottom CTA -->
-<section class="bg-[#F9FAFB] py-14">
+<section class="bg-[#DAF1DE] py-14">
     <div class="max-w-3xl mx-auto px-4 sm:px-6 text-center space-y-4">
-        <h2 class="text-2xl font-semibold text-slate-900">Ready to manage your links?</h2>
-        <p class="text-base text-slate-600">Create a free account to track clicks, customize aliases, and manage API keys.</p>
+        <h2 class="text-2xl font-semibold text-[#051F20]">Ready to manage your links?</h2>
+        <p class="text-base text-[#0B2B26]">Create a free account to track clicks, customize aliases, and manage API keys.</p>
         <div class="flex flex-col sm:flex-row justify-center gap-3 pt-2">
             {% if user.is_authenticated %}
             <a href="{% url 'my_links' %}"
-               class="min-h-[48px] px-6 rounded-xl bg-[#4F46E5] hover:bg-[#4338CA] text-white font-medium text-base inline-flex items-center justify-center">
+               class="min-h-[48px] px-6 rounded-xl bg-[#163832] hover:bg-[#235347] text-white font-medium text-base inline-flex items-center justify-center">
                 Go to Links
             </a>
             {% else %}
             <a href="{% url 'account_signup' %}"
-               class="min-h-[48px] px-6 rounded-xl bg-[#4F46E5] hover:bg-[#4338CA] text-white font-medium text-base inline-flex items-center justify-center">
+               class="min-h-[48px] px-6 rounded-xl bg-[#163832] hover:bg-[#235347] text-white font-medium text-base inline-flex items-center justify-center">
                 Create free account
             </a>
             {% endif %}
             <a href="{% url 'pricing' %}"
-               class="min-h-[48px] px-6 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-800 font-medium text-base inline-flex items-center justify-center">
+               class="min-h-[48px] px-6 rounded-xl border border-[#235347]/25 bg-white hover:bg-slate-50 text-[#051F20] font-medium text-base inline-flex items-center justify-center">
                 View pricing
             </a>
         </div>
