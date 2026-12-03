@@ -23,9 +23,9 @@ Features unlimited guest links, tracked `/q/<code>/` QR scans, `/p/<slug>/` link
 
 ## 🎬 Launch Video
 
-https://github.com/PranayaKD/trimrr/raw/main/assets/trimrr-launch.mp4
-
-*(16:9 launch video rendered with Hyperframes — [watch / download](assets/trimrr-launch.mp4))*
+<div align="center">
+  <video src="https://github.com/PranayaKD/trimrr/raw/main/assets/trimrr-launch.mp4" controls="controls" width="100%"></video>
+</div>
 
 ---
 
