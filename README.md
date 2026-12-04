@@ -77,6 +77,22 @@ Features unlimited guest links, tracked `/q/<code>/` QR scans, `/p/<slug>/` link
 
 ---
 
+
+## 🏗️ System Architecture Flow
+
+```mermaid
+graph TD
+Client[Client Browser / Short Link Click] -->|1. HTTP Request| Nginx[Nginx / Gunicorn]
+Nginx -->|2. Check Fast Cache| Redis[(Redis In-Memory Cache)]
+Redis -->|3a. Cache Hit: sub-10ms| Redirect[Instant HTTP 302 Redirect]
+Redis -->|3b. Cache Miss| Django[Django Core App]
+Django -->|4. Read Original URL| Postgres[(PostgreSQL Database)]
+Django -->|5. Async Analytics & Malware Scan| Celery[Celery Task Worker]
+Celery -->|6. Aggregate Click Metrics| Postgres
+```
+
+---
+
 ## 🛠️ Complete Tech Stack
 
 | Domain | Technology / Library | Role in Trimrr |
