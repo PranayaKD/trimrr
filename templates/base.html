@@ -139,8 +139,8 @@
                             <button type="submit" class="bg-gradient-primary text-white px-6 py-2 rounded-lg font-semibold shadow-lg shadow-blue-500/20 scale-95 active:scale-90 transition-transform">Logout</button>
                         </form>
                     {% else %}
-                        <a href="{% url 'account_login' %}" class="px-5 py-2 text-primary font-medium hover:bg-primary/5 rounded-lg transition-all scale-95 active:scale-90">Login</a>
-                        <a href="{% url 'account_signup' %}" class="bg-gradient-primary text-white px-6 py-2 rounded-lg font-semibold shadow-lg shadow-blue-500/20 scale-95 active:scale-90 transition-transform">Get Started</a>
+                        <a href="{% url 'account_login' %}" class="px-5 py-2 text-[#4F46E5] bg-indigo-50 border border-indigo-200 font-semibold hover:bg-indigo-100 rounded-lg transition-all scale-95 active:scale-90">Login</a>
+                        <a href="{% url 'account_signup' %}" class="bg-gradient-to-r from-[#4F46E5] to-[#6366F1] hover:from-[#4338CA] hover:to-[#4F46E5] text-white px-6 py-2 rounded-lg font-semibold shadow-md shadow-indigo-500/25 scale-95 active:scale-90 transition-all">Get Started</a>
                     {% endif %}
                 </div>
 
@@ -180,8 +180,8 @@
                         <button type="submit" class="w-full bg-surface-container-high text-error py-4 rounded-xl font-black text-center mt-4 border border-error/20">Logout</button>
                     </form>
                 {% else %}
-                    <a @click="mobileOpen = false" href="{% url 'account_login' %}" class="flex items-center justify-center py-4 text-on-surface font-bold border border-outline-variant/20 rounded-xl">Login</a>
-                    <a @click="mobileOpen = false" href="{% url 'account_signup' %}" class="flex items-center justify-center py-4 bg-gradient-primary text-white font-bold rounded-xl shadow-lg shadow-blue-500/20">Get Started</a>
+                    <a @click="mobileOpen = false" href="{% url 'account_login' %}" class="flex items-center justify-center py-4 text-[#4F46E5] bg-indigo-50 font-bold border border-indigo-200 rounded-xl">Login</a>
+                    <a @click="mobileOpen = false" href="{% url 'account_signup' %}" class="flex items-center justify-center py-4 bg-gradient-to-r from-[#4F46E5] to-[#6366F1] text-white font-bold rounded-xl shadow-md shadow-indigo-500/25">Get Started</a>
                 {% endif %}
             </div>
         </div>
